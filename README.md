@@ -20,9 +20,12 @@ El endpoint de publicaciones requiere:
 FACEBOOK_PAGE_ACCESS_TOKEN=
 FACEBOOK_PAGE_ID=IRPmex
 FACEBOOK_NUMERIC_PAGE_ID=110943617435293
+FACEBOOK_API_FALLBACK_URL=https://bt5v9kgq2e.c38.airoapp.ai/api/facebook/posts
 ```
 
 Los valores reales se configuran en Sites como variables de runtime. No deben guardarse en Git.
+Si `FACEBOOK_PAGE_ACCESS_TOKEN` no existe todavía, el sitio usa `FACEBOOK_API_FALLBACK_URL`
+como puente temporal para seguir mostrando publicaciones.
 
 ## Comandos
 

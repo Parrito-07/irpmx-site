@@ -38,6 +38,7 @@ type GraphResponse = {
 const GRAPH_VERSION = "v26.0";
 const DEFAULT_PAGE_ID = "IRPmex";
 const DEFAULT_NUMERIC_PAGE_ID = "110943617435293";
+const DEFAULT_FACEBOOK_API_FALLBACK_URL = "https://bt5v9kgq2e.c38.airoapp.ai/api/facebook/posts";
 
 async function readRuntimeValue(key: string) {
   const fromProcess = typeof process !== "undefined" ? process.env?.[key] : undefined;
@@ -60,16 +61,38 @@ function normalizeFacebookUrl(post: GraphPost, numericPageId: string) {
   )}`;
 }
 
+async function proxyFallbackPosts(request: Request, fallbackUrl: string) {
+  const requestUrl = new URL(request.url);
+  const proxyUrl = new URL(fallbackUrl);
+  const limit = requestUrl.searchParams.get("limit");
+  const after = requestUrl.searchParams.get("after");
+
+  if (limit) proxyUrl.searchParams.set("limit", limit);
+  if (after) proxyUrl.searchParams.set("after", after);
+
+  const response = await fetch(proxyUrl, {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  });
+  const body = await response.text();
+  return new Response(body, {
+    status: response.ok ? 200 : response.status,
+    headers: {
+      "Content-Type": response.headers.get("Content-Type") || "application/json; charset=utf-8",
+      "Cache-Control": response.ok ? "s-maxage=300, stale-while-revalidate=600" : "no-store",
+    },
+  });
+}
+
 export async function GET(request: Request) {
   const token = await readRuntimeValue("FACEBOOK_PAGE_ACCESS_TOKEN");
   const pageId = (await readRuntimeValue("FACEBOOK_PAGE_ID")) || DEFAULT_PAGE_ID;
   const numericPageId = (await readRuntimeValue("FACEBOOK_NUMERIC_PAGE_ID")) || DEFAULT_NUMERIC_PAGE_ID;
 
   if (!token) {
-    return Response.json(
-      { error: "Falta configurar FACEBOOK_PAGE_ACCESS_TOKEN en el hosting del sitio." },
-      { status: 500 },
-    );
+    const fallbackUrl =
+      (await readRuntimeValue("FACEBOOK_API_FALLBACK_URL")) || DEFAULT_FACEBOOK_API_FALLBACK_URL;
+    return proxyFallbackPosts(request, fallbackUrl);
   }
 
   const requestUrl = new URL(request.url);

@@ -62,24 +62,51 @@ test("server-renders the publications page shell", async () => {
   assert.match(html, /Noticias, proyectos y novedades/i);
 });
 
-test("facebook API reports missing secret clearly", async () => {
+test("facebook API proxies the fallback feed when token is absent", async () => {
   const worker = await loadWorker();
-  const response = await worker.fetch(
-    new Request("http://localhost/api/facebook/posts?limit=1", {
-      headers: { accept: "application/json" },
-    }),
-    {
-      ASSETS: {
-        fetch: async () => new Response("Not found", { status: 404 }),
-      },
-    },
-    {
-      waitUntil() {},
-      passThroughOnException() {},
-    },
-  );
+  const originalFetch = globalThis.fetch;
+  process.env.FACEBOOK_API_FALLBACK_URL = "https://example.test/facebook/posts";
+  delete process.env.FACEBOOK_PAGE_ACCESS_TOKEN;
 
-  assert.equal(response.status, 500);
-  const payload = await response.json();
-  assert.match(payload.error, /FACEBOOK_PAGE_ACCESS_TOKEN/);
+  globalThis.fetch = async (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url.startsWith("https://example.test/facebook/posts")) {
+      assert.match(url, /limit=1/);
+      return Response.json({
+        posts: [
+          {
+            id: "110943617435293_123",
+            message: "Publicación de prueba",
+            facebook_url: "https://www.facebook.com/story.php?story_fbid=123&id=110943617435293",
+          },
+        ],
+        paging: { hasNext: false },
+      });
+    }
+    return originalFetch(input, init);
+  };
+
+  try {
+    const response = await worker.fetch(
+      new Request("http://localhost/api/facebook/posts?limit=1", {
+        headers: { accept: "application/json" },
+      }),
+      {
+        ASSETS: {
+          fetch: async () => new Response("Not found", { status: 404 }),
+        },
+      },
+      {
+        waitUntil() {},
+        passThroughOnException() {},
+      },
+    );
+
+    assert.equal(response.status, 200);
+    const payload = await response.json();
+    assert.equal(payload.posts[0].message, "Publicación de prueba");
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete process.env.FACEBOOK_API_FALLBACK_URL;
+  }
 });
