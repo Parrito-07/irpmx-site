@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -34,7 +33,7 @@ export function CookieNotice() {
         publicitarias.
       </p>
       <div>
-        <Link href="/privacidad">Leer aviso</Link>
+        <a href="/privacidad">Leer aviso</a>
         <button type="button" className="primary-action" onClick={acceptNotice}>
           Entendido
         </button>

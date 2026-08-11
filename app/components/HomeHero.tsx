@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowRight, MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
 import { services, stats } from "../data";
@@ -55,18 +54,18 @@ export function HomeHero() {
             <MapPin size={17} /> Puerto Vallarta · Cobertura nacional
           </p>
           <div className="action-row">
-            <Link className="primary-action" href="/contacto">
+            <a className="primary-action" href="/contacto">
               Solicitar cotización <ArrowRight size={18} />
-            </Link>
-            <Link className="hero-outline-action" href="/proyectos">
+            </a>
+            <a className="hero-outline-action" href="/proyectos">
               Ver proyectos
-            </Link>
+            </a>
           </div>
           </div>
 
           <nav className="hero-service-orbit" aria-label="Áreas de especialidad">
             {services.map((service, index) => (
-              <Link
+              <a
                 href={`/servicios#${service.id}`}
                 key={service.id}
                 className={`hero-service-link service-position-${index + 1}${index === activeIndex ? " active" : ""}`}
@@ -76,7 +75,7 @@ export function HomeHero() {
               >
                 <img src={service.iconWhite} alt="" aria-hidden="true" />
                 <span>{service.title}</span>
-              </Link>
+              </a>
             ))}
           </nav>
         </div>

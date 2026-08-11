@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ArrowRight, Phone } from "lucide-react";
 import { SiteShell } from "../components/SiteShell";
 import { processSteps, services } from "../data";
@@ -43,9 +42,9 @@ export default function ServiciosPage() {
                 </div>
                 <h3>{service.subtitle}</h3>
                 <p>{service.description}</p>
-                <Link className="primary-action" href="/contacto">
+                <a className="primary-action" href="/contacto">
                   Solicitar cotización <ArrowRight size={18} />
-                </Link>
+                </a>
                 <h3>Servicios específicos</h3>
                 <ul className="service-feature-grid">
                   {service.features.map((feature) => (
@@ -99,9 +98,9 @@ export default function ServiciosPage() {
             <p>Solicita una consulta sin costo y definimos el alcance técnico de tu proyecto.</p>
           </div>
           <div className="action-row cta-actions">
-            <Link className="light-action" href="/contacto">
+            <a className="light-action" href="/contacto">
               Contactar ahora <ArrowRight size={18} />
-            </Link>
+            </a>
             <a className="outline-light-action" href="tel:+523112435500">
               Llamar ahora <Phone size={18} />
             </a>

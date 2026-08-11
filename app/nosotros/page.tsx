@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ArrowRight, BadgeCheck } from "lucide-react";
 import { SiteShell } from "../components/SiteShell";
 import { aboutStats, affiliations, images, team, timeline, values } from "../data";
@@ -130,9 +129,9 @@ export default function NosotrosPage() {
             <h2>¿Listo para trabajar con nosotros?</h2>
             <p>Conversemos sobre tu próximo proyecto.</p>
           </div>
-          <Link className="light-action" href="/contacto">
+          <a className="light-action" href="/contacto">
             Solicitar cotización <ArrowRight size={18} />
-          </Link>
+          </a>
         </div>
       </section>
     </SiteShell>

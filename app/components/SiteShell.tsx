@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Building2, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { images } from "../data";
 import { CookieNotice } from "./CookieNotice";
@@ -53,8 +52,8 @@ export function SiteShell({ active, darkHeader = false, children }: SiteShellPro
           />
           <div className="footer-list">
             <h3>Legal</h3>
-            <Link href="/privacidad">Aviso de privacidad</Link>
-            <Link href="/terminos">Términos y condiciones</Link>
+            <a href="/privacidad">Aviso de privacidad</a>
+            <a href="/terminos">Términos y condiciones</a>
           </div>
           <div className="footer-contact">
             <h3>Contacto</h3>
@@ -84,9 +83,9 @@ function FooterList({ title, links }: { title: string; links: Array<[string, str
     <div className="footer-list">
       <h3>{title}</h3>
       {links.map(([href, label]) => (
-        <Link href={href} key={href}>
+        <a href={href} key={href}>
           {label}
-        </Link>
+        </a>
       ))}
     </div>
   );

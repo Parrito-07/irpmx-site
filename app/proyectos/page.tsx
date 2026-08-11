@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ProjectGallery } from "../components/ProjectGallery";
 import { SiteShell } from "../components/SiteShell";
@@ -46,12 +45,12 @@ export default function ProyectosPage() {
             <p>Cuéntanos el alcance y te ayudamos a convertirlo en una solución técnica viable.</p>
           </div>
           <div className="action-row cta-actions">
-            <Link className="light-action" href="/contacto">
+            <a className="light-action" href="/contacto">
               Solicitar cotización <ArrowRight size={18} />
-            </Link>
-            <Link className="outline-light-action" href="/servicios">
+            </a>
+            <a className="outline-light-action" href="/servicios">
               Ver servicios
-            </Link>
+            </a>
           </div>
         </div>
       </section>

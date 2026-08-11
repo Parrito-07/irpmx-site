@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight, MapPin } from "lucide-react";
 import { HomeHero } from "./components/HomeHero";
 import { SiteShell } from "./components/SiteShell";
@@ -17,14 +16,14 @@ export default function Home() {
         </div>
         <div className="container service-teaser-grid">
           {services.map((service) => (
-            <Link className="image-card" href={`/servicios#${service.id}`} key={service.id}>
+            <a className="image-card" href={`/servicios#${service.id}`} key={service.id}>
               <img src={service.image} alt={service.title} />
               <div>
                 <img className="service-icon service-icon-white" src={service.iconWhite} alt="" aria-hidden="true" />
                 <span>{service.title}</span>
                 <p>{service.summary}</p>
               </div>
-            </Link>
+            </a>
           ))}
         </div>
       </section>
@@ -58,12 +57,12 @@ export default function Home() {
             <p>Contáctanos y recibe una propuesta técnica clara para tu alcance.</p>
           </div>
           <div className="action-row cta-actions">
-            <Link className="light-action" href="/contacto">
+            <a className="light-action" href="/contacto">
               Contactar ahora <ArrowRight size={18} />
-            </Link>
-            <Link className="outline-light-action" href="/proyectos">
+            </a>
+            <a className="outline-light-action" href="/proyectos">
               Ver portafolio
-            </Link>
+            </a>
           </div>
         </div>
       </section>

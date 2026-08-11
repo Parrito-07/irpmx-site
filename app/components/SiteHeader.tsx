@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Menu } from "lucide-react";
 import { useEffect, useState } from "react";
 import { images, navItems } from "../data";
@@ -26,32 +25,34 @@ export function SiteHeader({ active, overlay = false }: SiteHeaderProps) {
   return (
     <header className={`site-header${overlay ? " site-header-overlay" : ""}${scrolled ? " is-scrolled" : ""}`}>
       <div className="container header-inner">
-        <Link className="brand-link" href="/" aria-label="IRP inicio">
+        {/* Native navigation avoids a vinext prefetch error on the hosted runtime. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a className="brand-link" href="/" aria-label="IRP inicio">
           <img src={useWhiteLogo ? images.whiteLogo : images.logo} alt="IRP" className="brand-logo" />
-        </Link>
+        </a>
         <nav className="desktop-nav" aria-label="Principal">
           {navItems.map((item) => (
-            <Link
+            <a
               key={item.href}
               href={item.href}
               className={active === item.label ? "nav-link active" : "nav-link"}
             >
               {item.label}
-            </Link>
+            </a>
           ))}
         </nav>
-        <Link className="quote-button" href="/contacto">
+        <a className="quote-button" href="/contacto">
           Cotizar
-        </Link>
+        </a>
         <details className="mobile-nav">
           <summary aria-label="Abrir menú" title="Menú">
             <Menu size={24} />
           </summary>
           <nav className="mobile-nav-panel" aria-label="Principal para móvil">
             {navItems.map((item) => (
-              <Link key={item.href} href={item.href} aria-current={active === item.label ? "page" : undefined}>
+              <a key={item.href} href={item.href} aria-current={active === item.label ? "page" : undefined}>
                 {item.label}
-              </Link>
+              </a>
             ))}
           </nav>
         </details>
