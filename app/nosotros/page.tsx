@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BadgeCheck } from "lucide-react";
 import { SiteShell } from "../components/SiteShell";
-import { images, stats, team, timeline, values } from "../data";
+import { aboutStats, affiliations, images, team, timeline, values } from "../data";
 
 export const metadata: Metadata = {
   title: "Nosotros",
@@ -33,7 +33,7 @@ export default function NosotrosPage() {
               campo, cálculo, diseño y gestión para reducir incertidumbre y mejorar decisiones de obra.
             </p>
             <div className="stats-row">
-              {stats.map((stat) => (
+              {aboutStats.map((stat) => (
                 <div key={stat.label}>
                   <strong>{stat.value}</strong>
                   <span>{stat.label}</span>
@@ -57,18 +57,26 @@ export default function NosotrosPage() {
       </section>
 
       <section className="section">
-        <div className="container section-heading">
-          <span className="eyebrow">Historia</span>
-          <h2>Desde Puerto Vallarta hacia proyectos nacionales</h2>
-        </div>
-        <div className="container process-grid">
-          {timeline.map(([year, title, description]) => (
-            <article className="step-card" key={year}>
-              <span>{year}</span>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </article>
-          ))}
+        <div className="container split-grid history-grid">
+          <img src={images.aboutOffice} alt="Oficina y trabajo de IRP" />
+          <div>
+            <div className="section-heading">
+              <span className="eyebrow">Historia</span>
+              <h2>Desde Puerto Vallarta hacia proyectos nacionales</h2>
+              <p>Desde 2023 construimos confianza y excelencia en México.</p>
+            </div>
+            <div className="timeline-list">
+              {timeline.map(([year, title, description]) => (
+                <article className="timeline-item" key={year}>
+                  <span>{year}</span>
+                  <div>
+                    <h3>{title}</h3>
+                    <p>{description}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -96,6 +104,21 @@ export default function NosotrosPage() {
                 </div>
               </div>
             </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container section-heading center">
+          <span className="eyebrow">Respaldo técnico</span>
+          <h2>Reconocimientos y afiliaciones</h2>
+          <p>Formación y vínculos institucionales que respaldan la calidad de nuestro trabajo.</p>
+        </div>
+        <div className="container affiliation-list">
+          {affiliations.map((affiliation) => (
+            <span key={affiliation}>
+              <BadgeCheck size={19} /> {affiliation}
+            </span>
           ))}
         </div>
       </section>

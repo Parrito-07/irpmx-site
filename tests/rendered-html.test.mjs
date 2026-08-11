@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 
 async function loadWorker() {
@@ -60,6 +61,68 @@ test("server-renders the publications page shell", async () => {
   assert.match(html, /Publicaciones/i);
   assert.match(html, /facebook\.com\/IRPmex/i);
   assert.match(html, /Noticias, proyectos y novedades/i);
+});
+
+test("preserves the migrated content baseline across every public page", async () => {
+  const pages = [
+    [
+      "/servicios",
+      [
+        /Servicios de ingeniería de alto nivel/i,
+        /Topografía con drones y LiDAR/i,
+        /Nube de puntos 3D/i,
+        /Nuestro proceso de trabajo/i,
+      ],
+    ],
+    [
+      "/proyectos",
+      [
+        /Más de 350 proyectos completados/i,
+        /Fraccionamiento Paraíso 2/i,
+        /Programa de Vivienda Nueva CONAVI/i,
+        /Programa de Mejora Urbana CONAVI/i,
+      ],
+    ],
+    [
+      "/nosotros",
+      [
+        /Construyendo el futuro de México/i,
+        /15\+/i,
+        /Trabajo en equipo/i,
+        /Reconocimientos y afiliaciones/i,
+        /Arq\. Noelia Ghyslem/i,
+      ],
+    ],
+    [
+      "/contacto",
+      [
+        /Envíanos un mensaje/i,
+        /Campos obligatorios/i,
+        /Necesitas atención inmediata/i,
+        /Tiempo promedio de respuesta/i,
+        /Preguntas frecuentes/i,
+      ],
+    ],
+  ];
+
+  for (const [path, expectedContent] of pages) {
+    const response = await render(path);
+    assert.equal(response.status, 200, `${path} debe responder correctamente`);
+    const html = await response.text();
+    for (const expected of expectedContent) assert.match(html, expected);
+  }
+});
+
+test("bundles Lora as the global local font", async () => {
+  const cssDirectory = new URL("../dist/client/_next/static/css/", import.meta.url);
+  const cssFiles = (await readdir(cssDirectory)).filter((file) => file.endsWith(".css"));
+  const css = (await Promise.all(cssFiles.map((file) => readFile(new URL(file, cssDirectory), "utf8")))).join("\n");
+  assert.match(css, /font-family:Lora Variable/i);
+  assert.match(css, /--font-body:"Lora Variable"/i);
+
+  const mediaDirectory = new URL("../dist/client/_next/static/media/", import.meta.url);
+  const mediaFiles = await readdir(mediaDirectory);
+  assert.ok(mediaFiles.some((file) => /^lora-latin-wght-normal\..+\.woff2$/i.test(file)));
 });
 
 test("facebook API proxies the fallback feed when token is absent", async () => {

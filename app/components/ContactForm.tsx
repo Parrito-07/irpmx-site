@@ -65,6 +65,7 @@ export function ContactForm() {
         Mensaje *
         <textarea name="message" rows={5} required />
       </label>
+      <p className="form-required-note field-wide">* Campos obligatorios</p>
       <button className="primary-action field-wide" type="submit">
         <Send size={18} /> Enviar mensaje
       </button>

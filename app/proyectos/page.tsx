@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, MapPin } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { ProjectGallery } from "../components/ProjectGallery";
 import { SiteShell } from "../components/SiteShell";
-import { projects, stats } from "../data";
+import { stats } from "../data";
 
 export const metadata: Metadata = {
   title: "Proyectos",
@@ -21,27 +22,8 @@ export default function ProyectosPage() {
       </section>
 
       <section className="section">
-        <div className="container project-grid">
-          {projects.map((project) => (
-            <article className="project-card" key={project.title}>
-              <img src={project.image} alt={project.title} />
-              <div className="project-card-body">
-                <div className="project-meta">
-                  <span>{project.year}</span>
-                  <span>
-                    <MapPin size={14} /> {project.location}
-                  </span>
-                </div>
-                <h2>{project.title}</h2>
-                <p>{project.description}</p>
-                <div className="tag-list">
-                  {project.tags.map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
-              </div>
-            </article>
-          ))}
+        <div className="container">
+          <ProjectGallery />
         </div>
       </section>
 
@@ -62,9 +44,14 @@ export default function ProyectosPage() {
             <h2>¿Tienes un proyecto en mente?</h2>
             <p>Cuéntanos el alcance y te ayudamos a convertirlo en una solución técnica viable.</p>
           </div>
-          <Link className="light-action" href="/contacto">
-            Solicitar cotización <ArrowRight size={18} />
-          </Link>
+          <div className="action-row cta-actions">
+            <Link className="light-action" href="/contacto">
+              Solicitar cotización <ArrowRight size={18} />
+            </Link>
+            <Link className="outline-light-action" href="/servicios">
+              Ver servicios
+            </Link>
+          </div>
         </div>
       </section>
     </SiteShell>

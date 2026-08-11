@@ -81,6 +81,11 @@ export function SiteShell({ active, darkHeader = false, children }: SiteShellPro
               ["/contacto", "Contacto"],
             ]}
           />
+          <div className="footer-list">
+            <h3>Legal</h3>
+            <span id="privacidad">Aviso de privacidad</span>
+            <span id="terminos">Términos y condiciones</span>
+          </div>
           <div className="footer-contact">
             <h3>Contacto</h3>
             <p>

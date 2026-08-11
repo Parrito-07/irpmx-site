@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Clock, MapPin, Phone } from "lucide-react";
+import { Clock, MapPin, MessageCircle, Phone } from "lucide-react";
 import { ContactForm } from "../components/ContactForm";
 import { SiteShell } from "../components/SiteShell";
 
@@ -22,7 +22,7 @@ const faqs = [
     "Sí, ofrecemos consultoría especializada en topografía, ingeniería estructural y arquitectura.",
   ],
   [
-    "¿Qué documentación necesito?",
+    "¿Qué documentación necesito para solicitar un servicio?",
     "Depende del servicio, pero ayuda contar con planos existentes, escrituras, ubicación y descripción del proyecto.",
   ],
 ] as const;
@@ -67,6 +67,26 @@ export default function ContactoPage() {
                 <Clock size={18} />
                 <span>Lunes a viernes, 9:00 AM - 6:00 PM</span>
               </p>
+            </div>
+            <div className="contact-priority">
+              <h3>¿Necesitas atención inmediata?</h3>
+              <p>Envíanos un mensaje de WhatsApp y te responderemos a la brevedad.</p>
+              <div className="response-time">
+                <strong>24h</strong>
+                <span>Tiempo promedio de respuesta</span>
+              </div>
+              <a
+                className="primary-action"
+                href="https://wa.me/523112435500"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle size={18} /> Abrir WhatsApp
+              </a>
+            </div>
+            <div className="map-heading">
+              <h3>Encuéntranos</h3>
+              <p>Visítanos en nuestra oficina principal en Puerto Vallarta.</p>
             </div>
             <div className="map-panel">
               <div>

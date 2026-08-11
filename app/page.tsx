@@ -16,6 +16,9 @@ export default function Home() {
               Soluciones integrales para convertir información técnica en decisiones claras de proyecto. Fundados
               en 2023, trabajamos con precisión, tecnología de campo y enfoque constructivo.
             </p>
+            <p className="hero-location">
+              <MapPin size={17} /> Puerto Vallarta · Cobertura nacional
+            </p>
             <div className="action-row">
               <Link className="primary-action" href="/contacto">
                 Solicitar cotización <ArrowRight size={18} />
@@ -96,9 +99,14 @@ export default function Home() {
             <h2>¿Listo para iniciar tu proyecto?</h2>
             <p>Contáctanos y recibe una propuesta técnica clara para tu alcance.</p>
           </div>
-          <Link className="light-action" href="/contacto">
-            Contactar ahora <ArrowRight size={18} />
-          </Link>
+          <div className="action-row cta-actions">
+            <Link className="light-action" href="/contacto">
+              Contactar ahora <ArrowRight size={18} />
+            </Link>
+            <Link className="outline-light-action" href="/proyectos">
+              Ver portafolio
+            </Link>
+          </div>
         </div>
       </section>
     </SiteShell>

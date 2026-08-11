@@ -38,14 +38,17 @@ export default function ServiciosPage() {
               <div>
                 <h2>{service.title}</h2>
                 <h3>{service.subtitle}</h3>
-                <p>{service.summary}</p>
+                <p>{service.description}</p>
                 <Link className="primary-action" href="/contacto">
                   Solicitar cotización <ArrowRight size={18} />
                 </Link>
                 <h3>Servicios específicos</h3>
-                <ul className="check-grid">
+                <ul className="service-feature-grid">
                   {service.features.map((feature) => (
-                    <li key={feature}>{feature}</li>
+                    <li key={feature.title}>
+                      <strong>{feature.title}</strong>
+                      <span>{feature.description}</span>
+                    </li>
                   ))}
                 </ul>
                 <h3>Entregables</h3>
@@ -91,9 +94,14 @@ export default function ServiciosPage() {
             <h2>¿Necesitas alguno de nuestros servicios?</h2>
             <p>Solicita una consulta sin costo y definimos el alcance técnico de tu proyecto.</p>
           </div>
-          <Link className="light-action" href="/contacto">
-            Contactar ahora <ArrowRight size={18} />
-          </Link>
+          <div className="action-row cta-actions">
+            <Link className="light-action" href="/contacto">
+              Contactar ahora <ArrowRight size={18} />
+            </Link>
+            <a className="outline-light-action" href="tel:+523112435500">
+              Llamar ahora <Phone size={18} />
+            </a>
+          </div>
         </div>
       </section>
     </SiteShell>
