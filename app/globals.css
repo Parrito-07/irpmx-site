@@ -2,17 +2,19 @@
 
 :root {
   --font-body: "Lora Variable", Lora, Georgia, serif;
-  --bg: #f6f7f5;
+  --bg: #f7f8fa;
   --surface: #ffffff;
-  --ink: #142235;
-  --muted: #607080;
-  --line: #d8ded8;
-  --primary: #163d5c;
-  --primary-dark: #102b42;
-  --secondary: #d49a2a;
-  --accent: #2f7d69;
-  --soft-accent: #e6f0ec;
-  --shadow: 0 18px 45px rgba(20, 34, 53, 0.12);
+  --ink: #1c3144;
+  --muted: #646568;
+  --line: #dee1ea;
+  --primary: #1c3144;
+  --primary-dark: #142636;
+  --secondary: #d93838;
+  --accent: #d93838;
+  --highlight: #fbb61e;
+  --complementary: #442f1c;
+  --soft-accent: #f1f3f7;
+  --shadow: 0 18px 45px rgba(28, 49, 68, 0.13);
 }
 
 * {
@@ -30,6 +32,13 @@ body {
   color: var(--ink);
   font-family: var(--font-body);
   letter-spacing: 0;
+}
+
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--font-body);
 }
 
 a {
@@ -64,19 +73,19 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(246, 247, 245, 0.92);
-  border-bottom: 1px solid rgba(216, 222, 216, 0.9);
+  background: rgba(247, 248, 250, 0.94);
+  border-bottom: 1px solid rgba(222, 225, 234, 0.92);
   backdrop-filter: blur(16px);
 }
 
 .site-header-dark {
-  background: rgba(16, 43, 66, 0.95);
+  background: rgba(28, 49, 68, 0.96);
   color: #fff;
   border-color: rgba(255, 255, 255, 0.14);
 }
 
 .header-inner {
-  min-height: 76px;
+  min-height: 82px;
   display: flex;
   align-items: center;
   gap: 28px;
@@ -85,12 +94,12 @@ textarea {
 .brand-link {
   display: flex;
   align-items: center;
-  min-width: 96px;
+  min-width: 74px;
 }
 
 .brand-logo {
-  width: 86px;
-  height: 52px;
+  width: 66px;
+  height: 66px;
   object-fit: contain;
   transition: transform 240ms ease;
 }
@@ -156,7 +165,7 @@ textarea {
 .quote-button,
 .primary-action {
   background: var(--secondary);
-  color: #17202c;
+  color: #fff;
   padding: 0 18px;
   border: 1px solid transparent;
 }
@@ -183,7 +192,7 @@ textarea {
 .ghost-action:hover,
 .secondary-action:hover {
   border-color: var(--secondary);
-  background: rgba(212, 154, 42, 0.09);
+  background: rgba(217, 56, 56, 0.08);
 }
 
 .light-action {
@@ -254,7 +263,7 @@ textarea {
 
 .hero-section {
   padding: 72px 0 36px;
-  background: linear-gradient(135deg, #f6f7f5 0%, #eef3f0 58%, #fff 100%);
+  background: linear-gradient(135deg, #f7f8fa 0%, #eef0f5 58%, #fff 100%);
 }
 
 .hero-grid {
@@ -304,10 +313,10 @@ textarea {
   width: fit-content;
   min-height: 30px;
   padding: 4px 11px;
-  border: 1px solid rgba(212, 154, 42, 0.38);
+  border: 1px solid rgba(251, 182, 30, 0.55);
   border-radius: 999px;
-  background: rgba(212, 154, 42, 0.12);
-  color: #7d5b14;
+  background: rgba(251, 182, 30, 0.16);
+  color: var(--primary);
   font-size: 0.78rem;
   font-weight: 900;
   text-transform: uppercase;
@@ -326,7 +335,7 @@ textarea {
   overflow: hidden;
   border-radius: 8px;
   box-shadow: var(--shadow);
-  background: #dde5e0;
+  background: var(--line);
 }
 
 .hero-media img {
@@ -346,7 +355,7 @@ textarea {
   background: rgba(255, 255, 255, 0.93);
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 8px;
-  box-shadow: 0 14px 30px rgba(16, 43, 66, 0.18);
+  box-shadow: 0 14px 30px rgba(28, 49, 68, 0.18);
 }
 
 .metric-chip svg {
@@ -470,7 +479,7 @@ textarea {
   color: #fff;
 }
 
-.image-card img {
+.image-card > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -479,7 +488,7 @@ textarea {
   transition: transform 500ms ease;
 }
 
-.image-card:hover img,
+.image-card:hover > img,
 .project-card:hover img,
 .team-card:hover img {
   transform: scale(1.05);
@@ -488,7 +497,7 @@ textarea {
 .image-card::after {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.08), rgba(16, 43, 66, 0.9));
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.08), rgba(28, 49, 68, 0.94));
   content: "";
 }
 
@@ -503,6 +512,22 @@ textarea {
 .image-card span {
   font-size: 1.3rem;
   font-weight: 900;
+}
+
+.service-icon {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  object-fit: contain;
+}
+
+.image-card .service-icon-white {
+  position: static;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 12px;
+  object-fit: contain;
+  transition: none;
 }
 
 .image-card p {
@@ -542,7 +567,7 @@ textarea {
   padding: 9px 12px;
   border-radius: 999px;
   background: var(--soft-accent);
-  color: #214c40;
+  color: var(--primary);
   font-weight: 800;
   font-size: 0.88rem;
 }
@@ -609,9 +634,9 @@ textarea {
 }
 
 .page-hero .eyebrow {
-  color: #ffe5ad;
-  border-color: rgba(255, 229, 173, 0.35);
-  background: rgba(255, 229, 173, 0.1);
+  color: #fff1c5;
+  border-color: rgba(251, 182, 30, 0.5);
+  background: rgba(251, 182, 30, 0.14);
 }
 
 .service-detail {
@@ -627,12 +652,23 @@ textarea {
   border-bottom: 0;
 }
 
-.service-detail img {
+.service-detail > img {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: 8px;
   box-shadow: var(--shadow);
+}
+
+.service-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.service-title-row .service-icon {
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .service-detail h2 {
@@ -699,7 +735,7 @@ textarea {
   padding: 10px 12px;
   border-radius: 6px;
   background: var(--soft-accent);
-  color: #214c40;
+  color: var(--primary);
   font-weight: 800;
 }
 
@@ -772,7 +808,7 @@ textarea {
 .project-card {
   display: grid;
   grid-template-rows: auto 1fr;
-  box-shadow: 0 12px 28px rgba(20, 34, 53, 0.08);
+  box-shadow: 0 12px 28px rgba(28, 49, 68, 0.09);
 }
 
 .project-card img,
@@ -962,7 +998,7 @@ textarea {
 .contact-form select:focus,
 .contact-form textarea:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(47, 125, 105, 0.12);
+  box-shadow: 0 0 0 3px rgba(217, 56, 56, 0.12);
 }
 
 .field-wide {
@@ -1040,7 +1076,7 @@ textarea {
   margin-top: 18px;
   padding: 24px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #e8eee9, #d7e3df);
+  background: linear-gradient(135deg, #f1f3f7, #dee1ea);
   text-align: center;
 }
 
@@ -1068,14 +1104,14 @@ textarea {
 
 .post-card {
   min-width: 0;
-  box-shadow: 0 10px 26px rgba(20, 34, 53, 0.08);
+  box-shadow: 0 10px 26px rgba(28, 49, 68, 0.09);
 }
 
 .post-media {
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #d8ded8;
+  background: var(--line);
   touch-action: pan-y;
 }
 
@@ -1171,7 +1207,7 @@ textarea {
 
 .skeleton {
   min-height: 360px;
-  background: linear-gradient(90deg, #edf1ee, #fafafa, #edf1ee);
+  background: linear-gradient(90deg, #eef0f5, #fafafa, #eef0f5);
   background-size: 300% 100%;
   animation: shimmer 1.2s infinite;
 }
@@ -1193,8 +1229,8 @@ textarea {
 }
 
 .footer-logo {
-  width: 110px;
-  height: 64px;
+  width: 96px;
+  height: 108px;
   object-fit: contain;
 }
 

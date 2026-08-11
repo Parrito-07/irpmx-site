@@ -2,6 +2,19 @@
 
 Sitio oficial de IRP migrado fuera de GoDaddy Airo para gestionarse desde Codex/Sites.
 
+## Identidad de marca
+
+La fuente maestra de identidad es `D:\Usuario\Documents\Proyectos - IRP\Marca`.
+Los recursos web oficiales copiados desde esa carpeta viven en `public/assets/irp-brand`.
+
+- Color primario: `#1c3144`
+- Color secundario: `#d93838`
+- Color de texto de apoyo: `#646568`
+- Color complementario: `#442f1c`
+- Tipografía única para todo el sitio: **Lora**
+
+La indicación de Lora sustituye cualquier otra familia tipográfica que aparezca en archivos históricos de marca.
+
 ## Rutas
 
 - `/` inicio

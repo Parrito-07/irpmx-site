@@ -36,7 +36,10 @@ export default function ServiciosPage() {
           {services.map((service) => (
             <article className="service-detail" id={service.id} key={service.id}>
               <div>
-                <h2>{service.title}</h2>
+                <div className="service-title-row">
+                  <img className="service-icon" src={service.iconPrimary} alt="" aria-hidden="true" />
+                  <h2>{service.title}</h2>
+                </div>
                 <h3>{service.subtitle}</h3>
                 <p>{service.description}</p>
                 <Link className="primary-action" href="/contacto">

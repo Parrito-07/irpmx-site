@@ -1,6 +1,6 @@
 export const images = {
-  logo: "/assets/irp/assets-logo_transparent_background.png",
-  whiteLogo: "/assets/irp/assets-white_logo_transparent_background.png",
+  logo: "/assets/irp-brand/logos/logo-color.png",
+  whiteLogo: "/assets/irp-brand/logos/logo-white.png",
   topographyHero: "/assets/irp/airo-assets-images-pages-services-topography-hero.jpg",
   structuralHero: "/assets/irp/airo-assets-images-pages-services-structural-hero.jpg",
   architectureHero: "/assets/irp/airo-assets-images-pages-services-architecture-hero.jpg",
@@ -54,6 +54,8 @@ export const services = [
     description:
       "Realizamos levantamientos topográficos con la más alta precisión utilizando tecnología de vanguardia. Nuestros especialistas garantizan datos confiables para cualquier tipo de proyecto, desde obras civiles hasta desarrollos urbanos.",
     image: images.topographyHero,
+    iconPrimary: "/assets/irp-brand/icons/topografia-primary.png",
+    iconWhite: "/assets/irp-brand/icons/topografia-white.png",
     features: [
       {
         title: "Levantamientos topográficos",
@@ -110,6 +112,8 @@ export const services = [
     description:
       "Diseñamos y calculamos estructuras que combinan seguridad, funcionalidad y eficiencia. Nuestro equipo cuenta con amplia experiencia en proyectos residenciales, comerciales e industriales, aplicando normas mexicanas e internacionales.",
     image: images.structuralHero,
+    iconPrimary: "/assets/irp-brand/icons/ingenieria-primary.png",
+    iconWhite: "/assets/irp-brand/icons/ingenieria-white.png",
     features: [
       {
         title: "Diseño estructural",
@@ -160,6 +164,8 @@ export const services = [
     description:
       "Creamos proyectos arquitectónicos que equilibran estética, funcionalidad y viabilidad constructiva. Desde la conceptualización hasta la obtención de permisos, acompañamos a nuestros clientes en cada etapa del diseño y la construcción.",
     image: images.architectureHero,
+    iconPrimary: "/assets/irp-brand/icons/arquitectura-primary.png",
+    iconWhite: "/assets/irp-brand/icons/arquitectura-white.png",
     features: [
       {
         title: "Diseño arquitectónico",
@@ -210,6 +216,8 @@ export const services = [
     description:
       "Realizamos estudios hidrológicos e hidráulicos para diseñar obras de drenaje, control de inundaciones y aprovechamiento de recursos hídricos. Nuestros análisis consideran la seguridad de las obras ante eventos meteorológicos extremos.",
     image: images.hydrologyHero,
+    iconPrimary: "/assets/irp-brand/icons/hidrologia-primary.png",
+    iconWhite: "/assets/irp-brand/icons/hidrologia-white.png",
     features: [
       {
         title: "Análisis de cuencas",

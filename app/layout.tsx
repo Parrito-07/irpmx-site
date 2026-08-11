@@ -10,8 +10,8 @@ export const metadata: Metadata = {
   description:
     "Servicios profesionales de topografía LiDAR, ingeniería estructural, proyectos arquitectónicos y estudios hidrológicos en México.",
   icons: {
-    icon: "/assets/irp/assets-logo_transparent_background.png",
-    apple: "/assets/irp/assets-logo_transparent_background.png",
+    icon: "/assets/irp-brand/logos/favicon.ico",
+    apple: "/assets/irp-brand/logos/logo-color.png",
   },
   openGraph: {
     type: "website",
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     title: "IRP - Topografía, Ingeniería Estructural y Proyectos Arquitectónicos",
     description:
       "Topografía LiDAR, ingeniería estructural, arquitectura e hidrología para proyectos en México.",
-    images: ["/assets/irp/assets-logo_transparent_background.png"],
+    images: ["/assets/irp-brand/logos/logo-color.png"],
   },
 };
 

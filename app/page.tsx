@@ -63,6 +63,7 @@ export default function Home() {
             <Link className="image-card" href={`/servicios#${service.id}`} key={service.id}>
               <img src={service.image} alt={service.title} />
               <div>
+                <img className="service-icon service-icon-white" src={service.iconWhite} alt="" aria-hidden="true" />
                 <span>{service.title}</span>
                 <p>{service.summary}</p>
               </div>

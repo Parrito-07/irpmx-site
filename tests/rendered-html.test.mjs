@@ -125,6 +125,34 @@ test("bundles Lora as the global local font", async () => {
   assert.ok(mediaFiles.some((file) => /^lora-latin-wght-normal\..+\.woff2$/i.test(file)));
 });
 
+test("uses the official IRP logos, service icons, and palette", async () => {
+  const brandFiles = [
+    "../public/assets/irp-brand/logos/logo-color.png",
+    "../public/assets/irp-brand/logos/logo-white.png",
+    "../public/assets/irp-brand/logos/favicon.ico",
+    "../public/assets/irp-brand/icons/topografia-primary.png",
+    "../public/assets/irp-brand/icons/ingenieria-primary.png",
+    "../public/assets/irp-brand/icons/arquitectura-primary.png",
+    "../public/assets/irp-brand/icons/hidrologia-primary.png",
+  ];
+
+  for (const file of brandFiles) {
+    const asset = await readFile(new URL(file, import.meta.url));
+    assert.ok(asset.length > 1000, `${file} debe contener el recurso oficial`);
+  }
+
+  const sourceCss = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(sourceCss, /--primary:\s*#1c3144/i);
+  assert.match(sourceCss, /--secondary:\s*#d93838/i);
+  assert.match(sourceCss, /--muted:\s*#646568/i);
+  assert.match(sourceCss, /--highlight:\s*#fbb61e/i);
+
+  const response = await render("/");
+  const html = await response.text();
+  assert.match(html, /assets\/irp-brand\/logos\/logo-color\.png/i);
+  assert.match(html, /assets\/irp-brand\/icons\/topografia-white\.png/i);
+});
+
 test("facebook API proxies the fallback feed when token is absent", async () => {
   const worker = await loadWorker();
   const originalFetch = globalThis.fetch;
