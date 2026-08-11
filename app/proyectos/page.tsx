@@ -8,6 +8,7 @@ import { stats } from "../data";
 export const metadata: Metadata = {
   title: "Proyectos",
   description: "Portafolio de proyectos de IRP en topografía, ingeniería estructural y arquitectura.",
+  alternates: { canonical: "/proyectos" },
 };
 
 export default function ProyectosPage() {

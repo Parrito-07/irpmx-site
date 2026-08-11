@@ -7,6 +7,7 @@ import { aboutStats, affiliations, images, team, timeline, values } from "../dat
 export const metadata: Metadata = {
   title: "Nosotros",
   description: "Conoce al equipo IRP, su historia, filosofía y experiencia técnica.",
+  alternates: { canonical: "/nosotros" },
 };
 
 export default function NosotrosPage() {
@@ -87,8 +88,8 @@ export default function NosotrosPage() {
           <p>Profesionales con experiencia en sus especialidades.</p>
         </div>
         <div className="container team-grid">
-          {team.map((person) => (
-            <article className="team-card" key={person.name}>
+          {team.map((person, index) => (
+            <article className={`team-card team-card-${index + 1}`} key={person.name}>
               <img src={person.image} alt={person.name} />
               <div className="team-card-body">
                 <h2>{person.name}</h2>

@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Servicios",
   description:
     "Servicios de topografía, ingeniería estructural, proyectos arquitectónicos y estudios hidrológicos de IRP.",
+  alternates: { canonical: "/servicios" },
 };
 
 export default function ServiciosPage() {

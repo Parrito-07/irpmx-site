@@ -1,44 +1,169 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { MapPin } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ExternalLink, MapPin, RefreshCw } from "lucide-react";
 import { projects } from "../data";
+import {
+  classifyFacebookProject,
+  getFacebookPostUrl,
+  getFacebookProjectDescription,
+  getFacebookProjectLocation,
+  getFacebookProjectTitle,
+  isFacebookProject,
+  type FacebookPost,
+  type FacebookResponse,
+  type ProjectCategory,
+} from "../lib/facebook";
+import { FacebookMedia } from "./FacebookMedia";
 
 const filters = ["Todos", "Residencial", "Topografía", "Estructural"] as const;
+const dateFormatter = new Intl.DateTimeFormat("es-MX", {
+  month: "long",
+  year: "numeric",
+});
+
+type ProjectItem = {
+  id: string;
+  title: string;
+  description: string;
+  date: string;
+  location: string;
+  categories: ProjectCategory[];
+  tags: string[];
+  image?: string;
+  facebookPost?: FacebookPost;
+};
+
+const fixedProjectDates = ["2026-01-01T12:00:00-06:00", "2024-01-01T12:00:00-06:00", "2023-01-01T12:00:00-06:00"];
+
+const fixedProjects: ProjectItem[] = projects.map((project, index) => ({
+  id: `fixed-${project.year}-${index}`,
+  title: project.title,
+  description: project.description,
+  date: fixedProjectDates[index] || `${project.year}-01-01T12:00:00-06:00`,
+  location: project.location,
+  categories: project.categories as ProjectCategory[],
+  tags: project.tags,
+  image: project.image,
+}));
+
+function toProject(post: FacebookPost): ProjectItem {
+  const categories = classifyFacebookProject(post);
+  return {
+    id: `facebook-${post.id}`,
+    title: getFacebookProjectTitle(post),
+    description: getFacebookProjectDescription(post),
+    date: post.created_time || "1970-01-01T00:00:00Z",
+    location: getFacebookProjectLocation(post),
+    categories,
+    tags: [...categories, "Facebook"],
+    facebookPost: post,
+  };
+}
 
 export function ProjectGallery() {
   const [activeFilter, setActiveFilter] = useState<(typeof filters)[number]>("Todos");
+  const [facebookProjects, setFacebookProjects] = useState<ProjectItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadProjects = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setError(null);
+    const collected: FacebookPost[] = [];
+    let after: string | undefined;
+
+    try {
+      for (let page = 0; page < 10; page += 1) {
+        const params = new URLSearchParams({ limit: "24" });
+        if (after) params.set("after", after);
+        const response = await fetch(`/api/facebook/posts?${params.toString()}`, {
+          cache: "no-store",
+          signal,
+        });
+        const payload = (await response.json()) as FacebookResponse;
+        if (!response.ok || payload.error) throw new Error(payload.error || "No se pudieron cargar los proyectos.");
+        collected.push(...(payload.posts ?? []));
+        after = payload.paging?.after;
+        if (!payload.paging?.hasNext || !after) break;
+      }
+
+      const unique = Array.from(new Map(collected.map((post) => [post.id, post])).values());
+      setFacebookProjects(unique.filter(isFacebookProject).map(toProject));
+    } catch (loadError) {
+      if ((loadError as Error).name !== "AbortError") {
+        setError(loadError instanceof Error ? loadError.message : "No se pudieron cargar los proyectos.");
+      }
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => void loadProjects(controller.signal), 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [loadProjects]);
+
+  const allProjects = useMemo(
+    () => [...fixedProjects, ...facebookProjects].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
+    [facebookProjects],
+  );
   const visibleProjects = useMemo(
     () =>
       activeFilter === "Todos"
-        ? projects
-        : projects.filter((project) => project.categories.includes(activeFilter)),
-    [activeFilter],
+        ? allProjects
+        : allProjects.filter((project) => project.categories.includes(activeFilter)),
+    [activeFilter, allProjects],
   );
 
   return (
-    <>
-      <div className="project-filter" aria-label="Filtrar proyectos">
-        {filters.map((filter) => (
-          <button
-            key={filter}
-            type="button"
-            aria-pressed={activeFilter === filter}
-            onClick={() => setActiveFilter(filter)}
-          >
-            {filter}
+    <div className="project-gallery" aria-live="polite">
+      <div className="project-toolbar">
+        <div className="project-filter" aria-label="Filtrar proyectos">
+          {filters.map((filter) => (
+            <button
+              key={filter}
+              type="button"
+              aria-pressed={activeFilter === filter}
+              onClick={() => setActiveFilter(filter)}
+            >
+              {filter}
+            </button>
+          ))}
+        </div>
+        <div className="project-count">
+          <span>{loading ? "Actualizando portafolio..." : `${visibleProjects.length} proyectos`}</span>
+          <button type="button" onClick={() => void loadProjects()} disabled={loading} title="Actualizar proyectos">
+            <RefreshCw size={18} className={loading ? "spin" : ""} />
+            <span className="sr-only">Actualizar proyectos</span>
           </button>
-        ))}
+        </div>
       </div>
+
+      {error ? (
+        <p className="status-message">
+          Los proyectos fijos siguen disponibles. No fue posible actualizar Facebook en este momento.
+        </p>
+      ) : null}
 
       {visibleProjects.length ? (
         <div className="project-grid">
-          {visibleProjects.map((project) => (
-            <article className="project-card" key={project.title}>
-              <img src={project.image} alt={project.title} />
+          {visibleProjects.map((project, index) => (
+            <article className="project-card" key={project.id}>
+              {project.facebookPost ? (
+                <FacebookMedia post={project.facebookPost} label={project.title} eager={index < 3} />
+              ) : (
+                <div className="project-media">
+                  <img src={project.image} alt={project.title} loading={index < 3 ? "eager" : "lazy"} />
+                </div>
+              )}
               <div className="project-card-body">
                 <div className="project-meta">
-                  <span>{project.year}</span>
+                  <time dateTime={project.date}>{dateFormatter.format(new Date(project.date))}</time>
                   <span>
                     <MapPin size={14} /> {project.location}
                   </span>
@@ -50,6 +175,16 @@ export function ProjectGallery() {
                     <span key={tag}>{tag}</span>
                   ))}
                 </div>
+                {project.facebookPost ? (
+                  <a
+                    className="post-link"
+                    href={getFacebookPostUrl(project.facebookPost)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Ver proyecto en Facebook <ExternalLink size={15} />
+                  </a>
+                ) : null}
               </div>
             </article>
           ))}
@@ -57,6 +192,6 @@ export function ProjectGallery() {
       ) : (
         <p className="status-message">Aún no hay proyectos publicados en esta categoría.</p>
       )}
-    </>
+    </div>
   );
 }

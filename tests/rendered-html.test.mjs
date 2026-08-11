@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
+import {
+  classifyFacebookProject,
+  getFacebookPostUrl,
+  getFacebookProjectLocation,
+  isFacebookProject,
+} from "../app/lib/facebook.ts";
 
 async function loadWorker() {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -48,6 +54,8 @@ test("server-renders the IRP home page", async () => {
   const html = await response.text();
   assert.match(html, /IRP - Topografía, Ingeniería Estructural y Proyectos Arquitectónicos/i);
   assert.match(html, /Ingeniería de precisión/i);
+  assert.match(html, /Diseñado con precisión/i);
+  assert.match(html, /Áreas de especialidad/i);
   assert.match(html, /Nuestros servicios/i);
   assert.match(html, /DJI Matrice 400/i);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/i);
@@ -103,6 +111,8 @@ test("preserves the migrated content baseline across every public page", async (
         /Preguntas frecuentes/i,
       ],
     ],
+    ["/privacidad", [/Aviso de privacidad/i, /No vendemos datos personales/i, /contacto@irpmx\.com/i]],
+    ["/terminos", [/Términos y condiciones/i, /Cotizaciones y alcances/i, /Propiedad intelectual/i]],
   ];
 
   for (const [path, expectedContent] of pages) {
@@ -168,7 +178,7 @@ test("facebook API proxies the fallback feed when token is absent", async () => 
           {
             id: "110943617435293_123",
             message: "Publicación de prueba",
-            facebook_url: "https://www.facebook.com/story.php?story_fbid=123&id=110943617435293",
+            permalink_url: "https://www.facebook.com/IRPmex/posts/123",
           },
         ],
         paging: { hasNext: false },
@@ -196,8 +206,107 @@ test("facebook API proxies the fallback feed when token is absent", async () => 
     assert.equal(response.status, 200);
     const payload = await response.json();
     assert.equal(payload.posts[0].message, "Publicación de prueba");
+    assert.equal(
+      payload.posts[0].facebook_url,
+      "https://www.facebook.com/story.php?story_fbid=123&id=110943617435293",
+    );
   } finally {
     globalThis.fetch = originalFetch;
     delete process.env.FACEBOOK_API_FALLBACK_URL;
   }
+});
+
+test("classifies only concrete Facebook work as projects", () => {
+  const sanBlas = {
+    id: "page_1",
+    message:
+      "En el municipio de San Blas, Nayarit, realizamos un levantamiento topográfico integral para un futuro panteón ejidal.",
+  };
+  const elTigre = { id: "page_2", message: "Análisis estructural El Tigre." };
+  const commercial = {
+    id: "page_3",
+    message: "Geometría de estructura metálica para locales comerciales en Puerto Vallarta.",
+  };
+
+  assert.equal(isFacebookProject(sanBlas), true);
+  assert.deepEqual(classifyFacebookProject(sanBlas), ["Topografía"]);
+  assert.equal(getFacebookProjectLocation(sanBlas), "San Blas, Nayarit");
+  assert.equal(isFacebookProject(elTigre), true);
+  assert.deepEqual(classifyFacebookProject(elTigre), ["Estructural"]);
+  assert.deepEqual(classifyFacebookProject(commercial), ["Estructural"]);
+  assert.equal(isFacebookProject({ id: "page_4", message: "La tecnología es importante para cada proyecto." }), false);
+  assert.equal(isFacebookProject({ id: "page_5", message: "El geoide terrestre y la gravedad." }), false);
+});
+
+test("creates mobile-safe Facebook links while preserving video links", () => {
+  assert.equal(
+    getFacebookPostUrl({ id: "110943617435293_987", permalink_url: "https://facebook.com/IRPmex/posts/987" }),
+    "https://www.facebook.com/story.php?story_fbid=987&id=110943617435293",
+  );
+  assert.equal(
+    getFacebookPostUrl({ id: "110943617435293_654", permalink_url: "https://facebook.com/IRPmex/videos/654" }),
+    "https://facebook.com/IRPmex/videos/654",
+  );
+});
+
+test("contact API validates and forwards a complete request", async () => {
+  const worker = await loadWorker();
+  const originalFetch = globalThis.fetch;
+  process.env.CONTACT_API_FALLBACK_URL = "https://example.test/contact";
+  delete process.env.RESEND_API_KEY;
+  let forwarded;
+
+  globalThis.fetch = async (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url === "https://example.test/contact") {
+      forwarded = JSON.parse(String(init?.body));
+      return Response.json({ ok: true });
+    }
+    return originalFetch(input, init);
+  };
+
+  try {
+    const response = await worker.fetch(
+      new Request("http://localhost/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Cliente IRP",
+          email: "cliente@example.com",
+          phone: "3112435500",
+          company: "Empresa",
+          service: "Topografía",
+          message: "Solicito una cotización.",
+        }),
+      }),
+      { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+      { waitUntil() {}, passThroughOnException() {} },
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(forwarded.email, "cliente@example.com");
+    assert.equal(forwarded.service, "Topografía");
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete process.env.CONTACT_API_FALLBACK_URL;
+  }
+});
+
+test("ships preview SEO, social, and discovery assets", async () => {
+  const assets = [
+    ["../public/favicon.ico", 1000],
+    ["../public/og.png", 100000],
+    ["../public/robots.txt", 20],
+    ["../public/sitemap.xml", 200],
+  ];
+  for (const [file, minimumSize] of assets) {
+    const content = await readFile(new URL(file, import.meta.url));
+    assert.ok(content.length > minimumSize, `${file} debe estar listo para publicación`);
+  }
+
+  const robots = await readFile(new URL("../public/robots.txt", import.meta.url), "utf8");
+  assert.match(robots, /Disallow:\s*\//i);
+  const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(layout, /localhost:3000/i);
+  assert.match(layout, /\/og\.png/i);
 });

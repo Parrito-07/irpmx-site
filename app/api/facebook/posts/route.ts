@@ -14,9 +14,11 @@ type GraphAttachment = {
 type GraphPost = {
   id: string;
   message?: string;
+  story?: string;
   created_time?: string;
   full_picture?: string;
   permalink_url?: string;
+  facebook_url?: string;
   attachments?: {
     data?: GraphAttachment[];
   };
@@ -53,7 +55,7 @@ async function readRuntimeValue(key: string) {
 }
 
 function normalizeFacebookUrl(post: GraphPost, numericPageId: string) {
-  const original = post.permalink_url;
+  const original = post.facebook_url || post.permalink_url;
   if (original?.includes("/reel/") || original?.includes("/videos/")) return original;
   const storyId = post.id.split("_")[1] || post.id;
   return `https://www.facebook.com/story.php?story_fbid=${encodeURIComponent(storyId)}&id=${encodeURIComponent(
@@ -61,27 +63,43 @@ function normalizeFacebookUrl(post: GraphPost, numericPageId: string) {
   )}`;
 }
 
-async function proxyFallbackPosts(request: Request, fallbackUrl: string) {
+async function proxyFallbackPosts(request: Request, fallbackUrl: string, numericPageId: string) {
   const requestUrl = new URL(request.url);
   const proxyUrl = new URL(fallbackUrl);
-  const limit = requestUrl.searchParams.get("limit");
+  const requestedLimit = Number(requestUrl.searchParams.get("limit") || "12");
+  const limit = Math.min(Math.max(Number.isFinite(requestedLimit) ? requestedLimit : 12, 1), 24);
   const after = requestUrl.searchParams.get("after");
 
-  if (limit) proxyUrl.searchParams.set("limit", limit);
+  proxyUrl.searchParams.set("limit", String(limit));
   if (after) proxyUrl.searchParams.set("after", after);
 
   const response = await fetch(proxyUrl, {
     headers: { Accept: "application/json" },
     cache: "no-store",
   });
-  const body = await response.text();
-  return new Response(body, {
-    status: response.ok ? 200 : response.status,
-    headers: {
-      "Content-Type": response.headers.get("Content-Type") || "application/json; charset=utf-8",
-      "Cache-Control": response.ok ? "s-maxage=300, stale-while-revalidate=600" : "no-store",
+  let payload: { posts?: GraphPost[]; paging?: GraphResponse["paging"]; error?: string };
+  try {
+    payload = (await response.json()) as typeof payload;
+  } catch {
+    return Response.json({ error: "La respuesta temporal de Facebook no es válida." }, { status: 502 });
+  }
+
+  if (!response.ok || payload.error) {
+    return Response.json(
+      { error: payload.error || "No fue posible consultar Facebook en este momento." },
+      { status: response.status || 502 },
+    );
+  }
+
+  return Response.json(
+    {
+      posts: (payload.posts ?? [])
+        .filter((post) => Boolean(post.message?.trim() || post.story?.trim()))
+        .map((post) => ({ ...post, facebook_url: normalizeFacebookUrl(post, numericPageId) })),
+      paging: payload.paging,
     },
-  });
+    { headers: { "Cache-Control": "s-maxage=300, stale-while-revalidate=600" } },
+  );
 }
 
 export async function GET(request: Request) {
@@ -92,7 +110,7 @@ export async function GET(request: Request) {
   if (!token) {
     const fallbackUrl =
       (await readRuntimeValue("FACEBOOK_API_FALLBACK_URL")) || DEFAULT_FACEBOOK_API_FALLBACK_URL;
-    return proxyFallbackPosts(request, fallbackUrl);
+    return proxyFallbackPosts(request, fallbackUrl, numericPageId);
   }
 
   const requestUrl = new URL(request.url);
@@ -108,6 +126,7 @@ export async function GET(request: Request) {
     [
       "id",
       "message",
+      "story",
       "created_time",
       "permalink_url",
       "full_picture",
@@ -133,10 +152,12 @@ export async function GET(request: Request) {
 
   return Response.json(
     {
-      posts: (payload.data ?? []).map((post) => ({
-        ...post,
-        facebook_url: normalizeFacebookUrl(post, numericPageId),
-      })),
+      posts: (payload.data ?? [])
+        .filter((post) => Boolean(post.message?.trim() || post.story?.trim()))
+        .map((post) => ({
+          ...post,
+          facebook_url: normalizeFacebookUrl(post, numericPageId),
+        })),
       paging: {
         after: payload.paging?.cursors?.after,
         hasNext: Boolean(payload.paging?.next && payload.paging?.cursors?.after),

@@ -1,56 +1,13 @@
 import Link from "next/link";
-import { ArrowRight, Building2, MapPin, Ruler } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
+import { HomeHero } from "./components/HomeHero";
 import { SiteShell } from "./components/SiteShell";
-import { images, services, stats } from "./data";
+import { images, services } from "./data";
 
 export default function Home() {
   return (
     <SiteShell>
-      <section className="hero-section">
-        <div className="container hero-grid">
-          <div className="hero-copy">
-            <span className="eyebrow">Ingeniería de precisión · México</span>
-            <h1>IRP</h1>
-            <h2>Topografía, estructura, arquitectura e hidrología</h2>
-            <p>
-              Soluciones integrales para convertir información técnica en decisiones claras de proyecto. Fundados
-              en 2023, trabajamos con precisión, tecnología de campo y enfoque constructivo.
-            </p>
-            <p className="hero-location">
-              <MapPin size={17} /> Puerto Vallarta · Cobertura nacional
-            </p>
-            <div className="action-row">
-              <Link className="primary-action" href="/contacto">
-                Solicitar cotización <ArrowRight size={18} />
-              </Link>
-              <Link className="ghost-action" href="/proyectos">
-                Ver proyectos
-              </Link>
-            </div>
-          </div>
-          <div className="hero-media" aria-label="Topografía IRP">
-            <img src={images.topographyHero} alt="Equipo de topografía en campo" />
-            <div className="metric-chip top">
-              <Ruler size={20} />
-              <span>Precisión</span>
-              <strong>±1 mm</strong>
-            </div>
-            <div className="metric-chip bottom">
-              <Building2 size={20} />
-              <span>Proyectos activos</span>
-              <strong>Todo México</strong>
-            </div>
-          </div>
-        </div>
-        <div className="container stats-row">
-          {stats.map((stat) => (
-            <div key={stat.label}>
-              <strong>{stat.value}</strong>
-              <span>{stat.label}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      <HomeHero />
 
       <section className="section">
         <div className="container section-heading">

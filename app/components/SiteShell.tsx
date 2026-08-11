@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { Building2, Mail, MapPin, Menu, MessageCircle, Phone } from "lucide-react";
-import { images, navItems } from "../data";
+import { Building2, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { images } from "../data";
+import { CookieNotice } from "./CookieNotice";
+import { SiteHeader } from "./SiteHeader";
 
 type SiteShellProps = {
   active?: string;
@@ -11,40 +13,8 @@ type SiteShellProps = {
 export function SiteShell({ active, darkHeader = false, children }: SiteShellProps) {
   return (
     <div className="site-shell">
-      <header className={`site-header ${darkHeader ? "site-header-dark" : ""}`}>
-        <div className="container header-inner">
-          <Link className="brand-link" href="/" aria-label="IRP inicio">
-            <img src={darkHeader ? images.whiteLogo : images.logo} alt="IRP" className="brand-logo" />
-          </Link>
-          <nav className="desktop-nav" aria-label="Principal">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={active === item.label ? "nav-link active" : "nav-link"}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <Link className="quote-button" href="/contacto">
-            Cotizar
-          </Link>
-          <details className="mobile-nav">
-            <summary aria-label="Abrir menú">
-              <Menu size={24} />
-            </summary>
-            <div className="mobile-nav-panel">
-              {navItems.map((item) => (
-                <Link key={item.href} href={item.href}>
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          </details>
-        </div>
-      </header>
-      <main>{children}</main>
+      <SiteHeader active={active} overlay={darkHeader} />
+      <main className={darkHeader ? "overlay-header-main" : undefined}>{children}</main>
       <footer className="site-footer">
         <div className="container footer-grid">
           <div className="footer-brand">
@@ -83,8 +53,8 @@ export function SiteShell({ active, darkHeader = false, children }: SiteShellPro
           />
           <div className="footer-list">
             <h3>Legal</h3>
-            <span id="privacidad">Aviso de privacidad</span>
-            <span id="terminos">Términos y condiciones</span>
+            <Link href="/privacidad">Aviso de privacidad</Link>
+            <Link href="/terminos">Términos y condiciones</Link>
           </div>
           <div className="footer-contact">
             <h3>Contacto</h3>
@@ -100,10 +70,11 @@ export function SiteShell({ active, darkHeader = false, children }: SiteShellPro
           </div>
         </div>
         <div className="container footer-bottom">
-          <span>© 2023 IRP. Todos los derechos reservados.</span>
+          <span>© {new Date().getFullYear()} IRP. Todos los derechos reservados.</span>
           <span>Construido con excelencia · Diseñado con precisión</span>
         </div>
       </footer>
+      <CookieNotice />
     </div>
   );
 }

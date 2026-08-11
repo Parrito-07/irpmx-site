@@ -6,6 +6,7 @@ import { SiteShell } from "../components/SiteShell";
 export const metadata: Metadata = {
   title: "Contacto",
   description: "Solicita una cotización de IRP para topografía, ingeniería, arquitectura o hidrología.",
+  alternates: { canonical: "/contacto" },
 };
 
 const faqs = [

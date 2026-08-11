@@ -6,6 +6,7 @@ import { SiteShell } from "../components/SiteShell";
 export const metadata: Metadata = {
   title: "Publicaciones",
   description: "Noticias, proyectos y novedades de IRP directamente desde Facebook.",
+  alternates: { canonical: "/publicaciones" },
 };
 
 export default function PublicacionesPage() {

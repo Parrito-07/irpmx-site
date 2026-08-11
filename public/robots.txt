@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /
+
+Sitemap: https://irpmx.parrito7.chatgpt.site/sitemap.xml

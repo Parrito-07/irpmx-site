@@ -345,7 +345,7 @@ export const team = [
     name: "Arq. Ángel Gómez",
     role: "Jefe de Arquitectura",
     image: images.teamTopography,
-    detail: "Supervisión de obra",
+    detail: "10 años de experiencia",
     skills: ["Arquitectura", "Supervisión y gestión de proyectos"],
   },
   {
