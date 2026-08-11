@@ -1,0 +1,18 @@
+IRP MX - DNS para migrar a Sites
+
+En GoDaddy, cambia SOLO estos registros del dominio irpmx.com:
+
+1) A / @ / 162.159.143.30
+2) A / @ / 172.66.3.26
+   - Reemplazan el A actual @ -> 160.153.0.28
+
+3) CNAME / www / custom-domains.chatgpt.site
+   - Reemplaza el CNAME actual www -> irpmx.com
+
+4) TXT / _openai-site-verification / openai-site-verification=NK1sOYdCpKm8hbZDYT-Lq9lC3p64WUfRslHOu94klK0
+5) TXT / _cf-custom-hostname / a92f2218-6081-494f-952b-7f4bd4b27b3d
+
+6) TXT / _openai-site-verification.www / openai-site-verification=LXqmSNh33uQow3O2UN3gum9HzHn2wLwXwV5VbQIJcU4
+7) TXT / _cf-custom-hostname.www / 7ee74a7b-4810-4572-b91a-a69f90a60778
+
+No cambies MX, SPF, DKIM, DMARC ni otros TXT si existen.
