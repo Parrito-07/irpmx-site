@@ -5,7 +5,7 @@ import { SiteShell } from "../components/SiteShell";
 
 export const metadata: Metadata = {
   title: "Publicaciones",
-  description: "Noticias, proyectos y novedades de IRP directamente desde Facebook.",
+  description: "Avances de obra, proyectos y actividad técnica publicados por IRP en Facebook.",
   alternates: { canonical: "/publicaciones" },
 };
 
@@ -14,9 +14,12 @@ export default function PublicacionesPage() {
     <SiteShell active="Publicaciones" darkHeader>
       <section className="page-hero">
         <div className="container">
-          <span className="eyebrow">Facebook</span>
-          <h1>Publicaciones</h1>
-          <p>Noticias, proyectos y novedades directamente desde nuestra página de Facebook.</p>
+          <span className="eyebrow">Actividad reciente</span>
+          <h1>Publicaciones de IRP</h1>
+          <p>
+            Avances de obra, trabajo de campo y proyectos compartidos desde Facebook. El contenido se sincroniza al
+            abrir esta página y puede tardar algunos minutos en reflejar una publicación nueva.
+          </p>
           <div className="tag-list">
             <a href="https://www.facebook.com/IRPmex" target="_blank" rel="noopener noreferrer">
               <MessageCircle size={16} /> facebook.com/IRPmex

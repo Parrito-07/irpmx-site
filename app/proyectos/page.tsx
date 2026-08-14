@@ -6,7 +6,7 @@ import { stats } from "../data";
 
 export const metadata: Metadata = {
   title: "Proyectos",
-  description: "Portafolio de proyectos de IRP en topografía, ingeniería estructural y arquitectura.",
+  description: "Casos y proyectos de IRP en topografía LiDAR, ingeniería estructural, arquitectura e hidrología.",
   alternates: { canonical: "/proyectos" },
 };
 
@@ -16,8 +16,8 @@ export default function ProyectosPage() {
       <section className="page-hero">
         <div className="container">
           <span className="eyebrow">Portafolio</span>
-          <h1>Nuestros proyectos</h1>
-          <p>Más de 350 proyectos completados con éxito en topografía, ingeniería estructural y arquitectura.</p>
+          <h1>Proyectos y casos técnicos</h1>
+          <p>Una selección de trabajos de campo, análisis, diseño y supervisión desarrollados por IRP.</p>
         </div>
       </section>
 
@@ -41,8 +41,8 @@ export default function ProyectosPage() {
       <section className="cta-band">
         <div className="container cta-grid">
           <div>
-            <h2>¿Tienes un proyecto en mente?</h2>
-            <p>Cuéntanos el alcance y te ayudamos a convertirlo en una solución técnica viable.</p>
+            <h2>¿Tienes información por levantar o un proyecto por coordinar?</h2>
+            <p>Cuéntanos el contexto y definimos contigo un alcance técnico.</p>
           </div>
           <div className="action-row cta-actions">
             <a className="light-action" href="/contacto">

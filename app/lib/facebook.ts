@@ -125,27 +125,58 @@ export function isFacebookProject(post: FacebookPost) {
   return projectEvidencePatterns.some((pattern) => pattern.test(message));
 }
 
-export type ProjectCategory = "Residencial" | "Topografía" | "Estructural";
+export const projectCategories = ["Topografía", "Estructural", "Arquitectura", "Hidrología"] as const;
+
+export type ProjectCategory = (typeof projectCategories)[number];
+
+export type FacebookEquipmentTag =
+  | "Matrice 400"
+  | "Zenmuse L3"
+  | "DJI D-RTK 3"
+  | "GNSS RTK"
+  | "LiDAR"
+  | "Civil 3D"
+  | "BIM/Revit";
+
+const projectCategoryPatterns: Record<ProjectCategory, RegExp> = {
+  Topografía:
+    /topograf|lidar|gnss|\brtk\b|ntrip|replanteo|ortomosaico|curvas de nivel|volumen|levantamiento|nube de puntos|fotogram|geodes|\bmd[est]\b|\btin\b/,
+  Estructural:
+    /estructur|acero|cimbra|cimbrando|colado|colando|firme|cimentacion|analisis sismico|dictamen|refuerzo|rehabilitacion|\bviga|\bcolumna|\blosa/,
+  Arquitectura:
+    /arquitect|proyecto ejecutivo|diseno arquitect|planos arquitect|vivienda|habitacional|residencial|remodelacion|ampliacion|diseno de interiores|render/,
+  Hidrología:
+    /hidrolog|hidraul|cuenca|canal|dren|escurr|inundacion|\brio\b|arroyo|pluvial|batimetr|cauce|gasto de diseno|hec[-\s]?(?:ras|hms)|\bswmm\b/,
+};
+
+const equipmentTagPatterns: Array<[FacebookEquipmentTag, RegExp]> = [
+  ["Matrice 400", /(?:dji\s*)?matrice\s*400(?:\s*rtk)?/],
+  ["Zenmuse L3", /(?:dji\s*)?zenmuse\s*l3/],
+  ["DJI D-RTK 3", /(?:dji\s*)?d[-\s]?rtk\s*3/],
+  ["GNSS RTK", /(?:gnss|gps)\s*rtk|rtk\s*(?:gnss|gps)|\brtk\b|\bntrip\b|\bppk\b/],
+  ["LiDAR", /\blidar\b/],
+  ["Civil 3D", /\bcivil\s*3d\b/],
+  ["BIM/Revit", /\bbim\b|\brevit\b/],
+];
+
+export function classifyProjectText(value = ""): ProjectCategory[] {
+  const message = normalizedText(value);
+  if (!message) return [];
+  return projectCategories.filter((category) => projectCategoryPatterns[category].test(message));
+}
 
 export function classifyFacebookProject(post: FacebookPost): ProjectCategory[] {
+  return classifyProjectText(post.message || post.story);
+}
+
+export function getFacebookEquipmentTags(post: FacebookPost): FacebookEquipmentTag[] {
   const message = normalizedText(post.message || post.story);
-  const categories: ProjectCategory[] = [];
+  if (!message) return [];
+  return equipmentTagPatterns.filter(([, pattern]) => pattern.test(message)).map(([tag]) => tag);
+}
 
-  if (
-    /topograf|lidar|gnss|rtk|ntrip|replanteo|ortomosaico|curvas de nivel|volumen|cuenca|canal|vuelo|volando/.test(
-      message,
-    )
-  ) {
-    categories.push("Topografía");
-  }
-  if (/estructur|acero|cimbra|cimbrando|colado|colando|firme|cimentacion/.test(message)) {
-    categories.push("Estructural");
-  }
-  if (/vivienda|habitacional|fraccionamiento|lote|lotificacion|residencial/.test(message)) {
-    categories.push("Residencial");
-  }
-
-  return categories.length ? categories : ["Estructural"];
+export function getFacebookProjectTags(post: FacebookPost): string[] {
+  return Array.from(new Set([...classifyFacebookProject(post), ...getFacebookEquipmentTags(post)]));
 }
 
 export function getFacebookProjectLocation(post: FacebookPost) {
@@ -161,7 +192,7 @@ export function getFacebookProjectLocation(post: FacebookPost) {
     [/nayarit/, "Nayarit"],
     [/jalisco/, "Jalisco"],
   ];
-  return locations.find(([pattern]) => pattern.test(message))?.[1] || "México";
+  return locations.find(([pattern]) => pattern.test(message))?.[1] || "Ubicación no publicada";
 }
 
 function cleanLine(value: string) {

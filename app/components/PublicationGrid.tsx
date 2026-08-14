@@ -19,6 +19,8 @@ export function PublicationGrid() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const loadedPostIdsRef = useRef(new Set<string>());
+  const seenCursorsRef = useRef(new Set<string>());
 
   const loadPosts = useCallback(async (cursor?: string, append = false) => {
     if (append) setLoadingMore(true);
@@ -33,13 +35,31 @@ export function PublicationGrid() {
       const payload = (await response.json()) as FacebookResponse;
       if (!response.ok || payload.error) throw new Error(payload.error || "No se pudieron cargar las publicaciones.");
 
-      setPosts((current) => {
-        if (!append) return payload.posts ?? [];
-        const seen = new Set(current.map((post) => post.id));
-        return [...current, ...(payload.posts ?? []).filter((post) => !seen.has(post.id))];
-      });
-      setAfter(payload.paging?.after);
-      setHasNext(Boolean(payload.paging?.hasNext && payload.paging?.after));
+      const incoming = Array.from(new Map((payload.posts ?? []).map((post) => [post.id, post])).values());
+      if (!append) {
+        loadedPostIdsRef.current.clear();
+        seenCursorsRef.current.clear();
+      }
+      const newPosts = incoming.filter((post) => !loadedPostIdsRef.current.has(post.id));
+      for (const post of newPosts) loadedPostIdsRef.current.add(post.id);
+
+      if (append) {
+        if (newPosts.length) setPosts((current) => [...current, ...newPosts]);
+      } else {
+        setPosts(newPosts);
+      }
+
+      const nextAfter = payload.paging?.after;
+      const canLoadNext = Boolean(
+        payload.paging?.hasNext &&
+          nextAfter &&
+          newPosts.length > 0 &&
+          nextAfter !== cursor &&
+          !seenCursorsRef.current.has(nextAfter),
+      );
+      if (canLoadNext && nextAfter) seenCursorsRef.current.add(nextAfter);
+      setAfter(canLoadNext ? nextAfter : undefined);
+      setHasNext(canLoadNext);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "No se pudieron cargar las publicaciones.");
     } finally {

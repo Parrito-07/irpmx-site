@@ -6,6 +6,12 @@ import { images, services, stats } from "../data";
 import { getHorizontalSwipeDirection } from "../lib/gesture";
 
 const phrases = ["Diseñado con precisión", "Construido con excelencia"] as const;
+const orbitTitles: Record<string, string> = {
+  topografia: "Topografía",
+  ingenieria: "Estructuras",
+  arquitectura: "Arquitectura",
+  hidrologia: "Hidrología",
+};
 
 export function HomeHero() {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -94,7 +100,7 @@ export function HomeHero() {
   }
 
   function handlePointerDown(event: PointerEvent<HTMLElement>) {
-    if (event.pointerType === "mouse") return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
     gestureStartRef.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
     didSwipeRef.current = false;
     setPointerActive(true);
@@ -143,6 +149,7 @@ export function HomeHero() {
         className={`home-hero${pointerActive ? " is-dragging" : ""}`}
         aria-label="IRP Ingeniería y Proyectos"
         aria-roledescription="carrusel"
+        aria-describedby="home-hero-swipe-instructions"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onFocusCapture={() => setFocusWithin(true)}
@@ -153,6 +160,15 @@ export function HomeHero() {
         onPointerMove={handlePointerMove}
         onPointerUp={(event) => endGesture(event)}
         onPointerCancel={(event) => endGesture(event, true)}
+        onPointerLeave={(event) => {
+          const start = gestureStartRef.current;
+          if (
+            start?.pointerId === event.pointerId &&
+            !event.currentTarget.hasPointerCapture(event.pointerId)
+          ) {
+            endGesture(event, true);
+          }
+        }}
         onClickCapture={(event) => {
           if (!didSwipeRef.current) return;
           event.preventDefault();
@@ -160,20 +176,23 @@ export function HomeHero() {
         }}
         onDragStart={(event) => event.preventDefault()}
       >
+        <span id="home-hero-swipe-instructions" className="sr-only">
+          En una pantalla táctil, desliza horizontalmente para cambiar la imagen.
+        </span>
         <div className="home-hero-images" aria-hidden="true">
           {visibleImageIndexes.map((index) => {
             const service = services[index];
             return (
-            <img
-              key={service.id}
-              src={service.image}
-              alt=""
-              className={index === activeIndex ? "active" : "leaving"}
-              fetchPriority={index === 0 ? "high" : "auto"}
-              loading={index === activeIndex ? "eager" : "lazy"}
-              decoding="async"
-              draggable={false}
-            />
+              <img
+                key={service.id}
+                src={service.image}
+                alt=""
+                className={index === activeIndex ? "active" : "leaving"}
+                fetchPriority={index === 0 ? "high" : "auto"}
+                loading={index === activeIndex ? "eager" : "lazy"}
+                decoding="async"
+                draggable={false}
+              />
             );
           })}
         </div>
@@ -183,7 +202,13 @@ export function HomeHero() {
           <div className="home-hero-copy">
             <span className="hero-kicker">Ingeniería de precisión · México</span>
             <h1 className="home-hero-logo-source" data-home-logo-source>
-              <img className="home-hero-logo-static" src={images.logo} alt="" aria-hidden="true" draggable={false} />
+              <img
+                className="home-hero-logo-static"
+                src={images.whiteLogo}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+              />
               <span className="sr-only">IRP · Topografía e Ingeniería Estructural</span>
             </h1>
             <p className="hero-phrase" key={`${activeIndex}-phrase`}>
@@ -194,11 +219,11 @@ export function HomeHero() {
               <h2>{activeService.title}</h2>
             </div>
             <p className="hero-summary">
-              Soluciones de topografía, estructura, arquitectura e hidrología para convertir información técnica en
-              decisiones claras de proyecto.
+              Topografía con LiDAR y GNSS, ingeniería estructural, arquitectura e hidrología para decisiones técnicas
+              claras.
             </p>
             <p className="hero-location">
-              <MapPin size={17} /> Puerto Vallarta · Cobertura nacional
+              <MapPin size={17} /> Puerto Vallarta · Proyectos en México
             </p>
             <div className="action-row">
               <a className="primary-action" href="/contacto">
@@ -219,15 +244,21 @@ export function HomeHero() {
                 onMouseEnter={() => showService(index)}
                 onFocus={() => showService(index, true)}
                 aria-current={index === activeIndex ? "true" : undefined}
+                aria-label={service.title}
               >
                 <img src={service.iconWhite} alt="" aria-hidden="true" />
-                <span>{service.title}</span>
+                <span>{orbitTitles[service.id] ?? service.title}</span>
               </a>
             ))}
           </nav>
         </div>
 
         <div className="container hero-gallery-controls" aria-label="Controles del carrusel">
+          <div className="hero-swipe-hint" aria-hidden="true">
+            <ChevronLeft size={15} />
+            <span>Desliza para cambiar</span>
+            <ChevronRight size={15} />
+          </div>
           <button
             type="button"
             className="hero-gallery-button hero-gallery-previous"

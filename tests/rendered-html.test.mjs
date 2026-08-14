@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import {
   classifyFacebookProject,
+  getFacebookEquipmentTags,
   getFacebookPostUrl,
   getFacebookProjectLocation,
   isFacebookProject,
@@ -53,16 +54,18 @@ test("server-renders the IRP home page", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /IRP - Topografía, Ingeniería Estructural y Proyectos Arquitectónicos/i);
+  assert.match(html, /IRP \| Topografía LiDAR, Ingeniería y Arquitectura/i);
   assert.match(html, /Ingeniería de precisión/i);
   assert.match(html, /Diseñado con precisión/i);
   assert.match(html, /Áreas de especialidad/i);
   assert.match(html, /home-hero-logo-source/i);
-  assert.match(html, /assets\/irp-brand\/logos\/logo-color\.png/i);
+  assert.match(html, /home-hero-logo-static[^>]+assets\/irp-brand\/logos\/logo-white\.png/i);
   assert.match(html, /Controles del carrusel/i);
   assert.doesNotMatch(html, /<h1[^>]*>\s*IRP\s*<\/h1>/i);
-  assert.match(html, /Nuestros servicios/i);
+  assert.match(html, /Especialidades coordinadas/i);
   assert.match(html, /DJI Matrice 400/i);
+  assert.match(html, /D-RTK 3/i);
+  assert.doesNotMatch(html, /Estación Total|teodolito|total station/i);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/i);
 });
 
@@ -78,9 +81,9 @@ test("server-renders the publications page shell", async () => {
   assert.equal(response.status, 200);
 
   const html = await response.text();
-  assert.match(html, /Publicaciones/i);
+  assert.match(html, /Publicaciones de IRP/i);
   assert.match(html, /facebook\.com\/IRPmex/i);
-  assert.match(html, /Noticias, proyectos y novedades/i);
+  assert.match(html, /Avances de obra, trabajo de campo y proyectos/i);
 });
 
 test("preserves the migrated content baseline across every public page", async () => {
@@ -88,38 +91,39 @@ test("preserves the migrated content baseline across every public page", async (
     [
       "/servicios",
       [
-        /Servicios de ingeniería de alto nivel/i,
-        /Topografía con drones y LiDAR/i,
-        /Nube de puntos 3D/i,
-        /Nuestro proceso de trabajo/i,
+        /Servicios técnicos para cada etapa del proyecto/i,
+        /Topografía aérea y LiDAR/i,
+        /Nubes de puntos 3D/i,
+        /Del alcance a la entrega/i,
+        /Estación Multifuncional DJI D-RTK 3/i,
       ],
     ],
     [
       "/proyectos",
       [
-        /Más de 350 proyectos completados/i,
+        /Proyectos y casos técnicos/i,
         /Fraccionamiento Paraíso 2/i,
-        /Programa de Vivienda Nueva CONAVI/i,
-        /Programa de Mejora Urbana CONAVI/i,
+        /Programa de Vivienda - Zona Yaqui/i,
+        /Levantamiento LiDAR - Singayta/i,
       ],
     ],
     [
       "/nosotros",
       [
-        /Construyendo el futuro de México/i,
-        /15\+/i,
+        /Ingeniería coordinada desde Puerto Vallarta/i,
+        /Práctica multidisciplinaria/i,
         /Trabajo en equipo/i,
-        /Reconocimientos y afiliaciones/i,
+        /Herramientas de trabajo/i,
         /Arq\. Noelia Ghyslem/i,
       ],
     ],
     [
       "/contacto",
       [
-        /Envíanos un mensaje/i,
+        /Cuéntanos qué necesitas/i,
         /Campos obligatorios/i,
-        /Necesitas atención inmediata/i,
-        /Tiempo promedio de respuesta/i,
+        /Prefieres escribir por WhatsApp/i,
+        /Canal directo de contacto/i,
         /Preguntas frecuentes/i,
       ],
     ],
@@ -156,6 +160,9 @@ test("uses the official IRP logos, service icons, and palette", async () => {
     "../public/assets/irp-brand/icons/ingenieria-primary.png",
     "../public/assets/irp-brand/icons/arquitectura-primary.png",
     "../public/assets/irp-brand/icons/hidrologia-primary.png",
+    "../public/assets/irp/topography-dji-hero.webp",
+    "../public/assets/irp/topography-l3-field.webp",
+    "../public/assets/irp/topography-l3-dsm.webp",
   ];
 
   for (const file of brandFiles) {
@@ -172,7 +179,15 @@ test("uses the official IRP logos, service icons, and palette", async () => {
   const response = await render("/");
   const html = await response.text();
   assert.match(html, /assets\/irp-brand\/logos\/logo-color\.png/i);
+  assert.match(html, /assets\/irp-brand\/logos\/logo-white\.png/i);
   assert.match(html, /assets\/irp-brand\/icons\/topografia-white\.png/i);
+
+  await assert.rejects(
+    readFile(new URL("../public/assets/irp/airo-assets-images-pages-services-topography-hero.jpg", import.meta.url)),
+  );
+  await assert.rejects(
+    readFile(new URL("../public/assets/irp/airo-assets-images-pages-home-features-instant-preview.jpg", import.meta.url)),
+  );
 });
 
 test("facebook API proxies the fallback feed when token is absent", async () => {
@@ -228,6 +243,58 @@ test("facebook API proxies the fallback feed when token is absent", async () => 
   }
 });
 
+test("facebook API keeps the feed available when the Meta token expires", async () => {
+  const worker = await loadWorker();
+  const originalFetch = globalThis.fetch;
+  process.env.FACEBOOK_PAGE_ACCESS_TOKEN = "expired-test-token";
+  process.env.FACEBOOK_API_FALLBACK_URL = "https://example.test/facebook/posts";
+  let graphCalls = 0;
+  let fallbackCalls = 0;
+
+  globalThis.fetch = async (input) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url.startsWith("https://graph.facebook.com/")) {
+      graphCalls += 1;
+      return Response.json(
+        {
+          error: {
+            message: "Error validating access token: Session has expired",
+            code: 190,
+            error_subcode: 463,
+          },
+        },
+        { status: 400 },
+      );
+    }
+    if (url.startsWith("https://example.test/facebook/posts")) {
+      fallbackCalls += 1;
+      return Response.json({
+        posts: [{ id: "110943617435293_999", message: "Levantamiento topográfico con LiDAR." }],
+        paging: { hasNext: false },
+      });
+    }
+    return originalFetch(input);
+  };
+
+  try {
+    const response = await worker.fetch(
+      new Request("http://localhost/api/facebook/posts?limit=1"),
+      { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+      { waitUntil() {}, passThroughOnException() {} },
+    );
+
+    assert.equal(response.status, 200);
+    const payload = await response.json();
+    assert.equal(payload.posts[0].id, "110943617435293_999");
+    assert.equal(graphCalls, 1);
+    assert.equal(fallbackCalls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete process.env.FACEBOOK_PAGE_ACCESS_TOKEN;
+    delete process.env.FACEBOOK_API_FALLBACK_URL;
+  }
+});
+
 test("classifies only concrete Facebook work as projects", () => {
   const sanBlas = {
     id: "page_1",
@@ -239,6 +306,19 @@ test("classifies only concrete Facebook work as projects", () => {
     id: "page_3",
     message: "Geometría de estructura metálica para locales comerciales en Puerto Vallarta.",
   };
+  const architecture = {
+    id: "page_6",
+    message: "Proyecto ejecutivo y diseño arquitectónico para vivienda en Tepic.",
+  };
+  const hydrology = {
+    id: "page_7",
+    message: "Perfil longitudinal y sección de canal para análisis hidrológico en Xalisco.",
+  };
+  const equipment = {
+    id: "page_8",
+    message: "Levantamiento topográfico LiDAR con DJI Matrice 400, Zenmuse L3, DJI D-RTK 3 y Civil 3D.",
+  };
+  const unclassified = { id: "page_9", message: "Visita de obra para revisión de avances." };
 
   assert.equal(isFacebookProject(sanBlas), true);
   assert.deepEqual(classifyFacebookProject(sanBlas), ["Topografía"]);
@@ -246,6 +326,18 @@ test("classifies only concrete Facebook work as projects", () => {
   assert.equal(isFacebookProject(elTigre), true);
   assert.deepEqual(classifyFacebookProject(elTigre), ["Estructural"]);
   assert.deepEqual(classifyFacebookProject(commercial), ["Estructural"]);
+  assert.deepEqual(classifyFacebookProject(architecture), ["Arquitectura"]);
+  assert.deepEqual(classifyFacebookProject(hydrology), ["Hidrología"]);
+  assert.deepEqual(classifyFacebookProject(unclassified), []);
+  assert.deepEqual(getFacebookEquipmentTags(equipment), [
+    "Matrice 400",
+    "Zenmuse L3",
+    "DJI D-RTK 3",
+    "GNSS RTK",
+    "LiDAR",
+    "Civil 3D",
+  ]);
+  assert.equal(getFacebookProjectLocation(unclassified), "Ubicación no publicada");
   assert.equal(isFacebookProject({ id: "page_4", message: "La tecnología es importante para cada proyecto." }), false);
   assert.equal(isFacebookProject({ id: "page_5", message: "El geoide terrestre y la gravedad." }), false);
 });

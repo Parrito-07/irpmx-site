@@ -5,18 +5,21 @@ import { ExternalLink, MapPin, RefreshCw } from "lucide-react";
 import { projects } from "../data";
 import {
   classifyFacebookProject,
+  classifyProjectText,
   getFacebookPostUrl,
   getFacebookProjectDescription,
   getFacebookProjectLocation,
+  getFacebookProjectTags,
   getFacebookProjectTitle,
   isFacebookProject,
+  projectCategories,
   type FacebookPost,
   type FacebookResponse,
   type ProjectCategory,
 } from "../lib/facebook";
 import { FacebookMedia } from "./FacebookMedia";
 
-const filters = ["Todos", "Residencial", "Topografía", "Estructural"] as const;
+const filters = ["Todos", ...projectCategories] as const;
 const dateFormatter = new Intl.DateTimeFormat("es-MX", {
   month: "long",
   year: "numeric",
@@ -36,16 +39,21 @@ type ProjectItem = {
 
 const fixedProjectDates = ["2026-01-01T12:00:00-06:00", "2024-01-01T12:00:00-06:00", "2023-01-01T12:00:00-06:00"];
 
-const fixedProjects: ProjectItem[] = projects.map((project, index) => ({
-  id: `fixed-${project.year}-${index}`,
-  title: project.title,
-  description: project.description,
-  date: fixedProjectDates[index] || `${project.year}-01-01T12:00:00-06:00`,
-  location: project.location,
-  categories: project.categories as ProjectCategory[],
-  tags: project.tags,
-  image: project.image,
-}));
+const fixedProjects: ProjectItem[] = projects.map((project, index) => {
+  const categories = classifyProjectText(
+    [project.title, project.description, ...project.categories, ...project.tags].join(" "),
+  );
+  return {
+    id: `fixed-${project.year}-${index}`,
+    title: project.title,
+    description: project.description,
+    date: fixedProjectDates[index] || `${project.year}-01-01T12:00:00-06:00`,
+    location: project.location,
+    categories,
+    tags: Array.from(new Set([...categories, ...project.tags])),
+    image: project.image,
+  };
+});
 
 function toProject(post: FacebookPost): ProjectItem {
   const categories = classifyFacebookProject(post);
@@ -56,7 +64,7 @@ function toProject(post: FacebookPost): ProjectItem {
     date: post.created_time || "1970-01-01T00:00:00Z",
     location: getFacebookProjectLocation(post),
     categories,
-    tags: [...categories, "Facebook"],
+    tags: [...getFacebookProjectTags(post), "Facebook"],
     facebookPost: post,
   };
 }
@@ -70,7 +78,8 @@ export function ProjectGallery() {
   const loadProjects = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
-    const collected: FacebookPost[] = [];
+    const collected = new Map<string, FacebookPost>();
+    const seenCursors = new Set<string>();
     let after: string | undefined;
 
     try {
@@ -83,13 +92,28 @@ export function ProjectGallery() {
         });
         const payload = (await response.json()) as FacebookResponse;
         if (!response.ok || payload.error) throw new Error(payload.error || "No se pudieron cargar los proyectos.");
-        collected.push(...(payload.posts ?? []));
-        after = payload.paging?.after;
-        if (!payload.paging?.hasNext || !after) break;
+        let newPostCount = 0;
+        for (const post of payload.posts ?? []) {
+          if (collected.has(post.id)) continue;
+          collected.set(post.id, post);
+          newPostCount += 1;
+        }
+
+        const nextAfter = payload.paging?.after;
+        if (
+          !payload.paging?.hasNext ||
+          !nextAfter ||
+          newPostCount === 0 ||
+          nextAfter === after ||
+          seenCursors.has(nextAfter)
+        ) {
+          break;
+        }
+        seenCursors.add(nextAfter);
+        after = nextAfter;
       }
 
-      const unique = Array.from(new Map(collected.map((post) => [post.id, post])).values());
-      setFacebookProjects(unique.filter(isFacebookProject).map(toProject));
+      setFacebookProjects(Array.from(collected.values()).filter(isFacebookProject).map(toProject));
     } catch (loadError) {
       if ((loadError as Error).name !== "AbortError") {
         setError(loadError instanceof Error ? loadError.message : "No se pudieron cargar los proyectos.");

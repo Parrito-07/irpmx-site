@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { ArrowRight, BadgeCheck } from "lucide-react";
 import { SiteShell } from "../components/SiteShell";
-import { aboutStats, affiliations, images, team, timeline, values } from "../data";
+import { aboutStats, images, team, technicalStack, timeline, values } from "../data";
 
 export const metadata: Metadata = {
   title: "Nosotros",
-  description: "Conoce al equipo IRP, su historia, filosofía y experiencia técnica.",
+  description: "Conoce al equipo de IRP y su enfoque para coordinar topografía, ingeniería, arquitectura e hidrología.",
   alternates: { canonical: "/nosotros" },
 };
 
@@ -15,10 +15,10 @@ export default function NosotrosPage() {
       <section className="page-hero">
         <div className="container">
           <span className="eyebrow">Desde 2023</span>
-          <h1>Construyendo el futuro de México</h1>
+          <h1>Ingeniería coordinada desde Puerto Vallarta</h1>
           <p>
-            Somos un equipo de ingenieros, topógrafos y arquitectos enfocado en transformar ideas en estructuras
-            sólidas, funcionales y técnicamente responsables.
+            Somos un equipo de ingeniería y arquitectura que integra información de campo, análisis, diseño y
+            documentación.
           </p>
         </div>
       </section>
@@ -29,8 +29,8 @@ export default function NosotrosPage() {
             <span className="eyebrow">IRP</span>
             <h2>Nuestra filosofía</h2>
             <p>
-              Cada proyecto se trabaja con claridad de alcance, precisión técnica y comunicación directa. Integramos
-              campo, cálculo, diseño y gestión para reducir incertidumbre y mejorar decisiones de obra.
+              Trabajamos con alcance claro, criterios documentados y comunicación directa. La coordinación entre
+              especialidades permite tomar decisiones con información consistente.
             </p>
             <div className="stats-row">
               {aboutStats.map((stat) => (
@@ -62,8 +62,8 @@ export default function NosotrosPage() {
           <div>
             <div className="section-heading">
               <span className="eyebrow">Historia</span>
-              <h2>Desde Puerto Vallarta hacia proyectos nacionales</h2>
-              <p>Desde 2023 construimos confianza y excelencia en México.</p>
+              <h2>Una práctica técnica en evolución</h2>
+              <p>Desde 2023 desarrollamos una forma de trabajo que conecta campo, gabinete y proyecto.</p>
             </div>
             <div className="timeline-list">
               {timeline.map(([year, title, description]) => (
@@ -84,7 +84,7 @@ export default function NosotrosPage() {
         <div className="container section-heading center">
           <span className="eyebrow">Equipo</span>
           <h2>Nuestro equipo</h2>
-          <p>Profesionales con experiencia en sus especialidades.</p>
+          <p>Perfiles responsables de dirigir, analizar, diseñar y supervisar.</p>
         </div>
         <div className="container team-grid">
           {team.map((person, index) => (
@@ -110,14 +110,14 @@ export default function NosotrosPage() {
 
       <section className="section">
         <div className="container section-heading center">
-          <span className="eyebrow">Respaldo técnico</span>
-          <h2>Reconocimientos y afiliaciones</h2>
-          <p>Formación y vínculos institucionales que respaldan la calidad de nuestro trabajo.</p>
+          <span className="eyebrow">Ecosistema técnico</span>
+          <h2>Herramientas de trabajo</h2>
+          <p>Plataformas utilizadas según la disciplina y el alcance de cada proyecto.</p>
         </div>
         <div className="container affiliation-list">
-          {affiliations.map((affiliation) => (
-            <span key={affiliation}>
-              <BadgeCheck size={19} /> {affiliation}
+          {technicalStack.map((tool) => (
+            <span key={tool}>
+              <BadgeCheck size={19} /> {tool}
             </span>
           ))}
         </div>
@@ -126,8 +126,8 @@ export default function NosotrosPage() {
       <section className="cta-band">
         <div className="container cta-grid">
           <div>
-            <h2>¿Listo para trabajar con nosotros?</h2>
-            <p>Conversemos sobre tu próximo proyecto.</p>
+            <h2>Conversemos sobre tu proyecto</h2>
+            <p>Comparte el contexto y los entregables que necesitas.</p>
           </div>
           <a className="light-action" href="/contacto">
             Solicitar cotización <ArrowRight size={18} />

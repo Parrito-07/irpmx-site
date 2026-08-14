@@ -6,15 +6,18 @@ import { SITE_INDEXABLE, SITE_URL } from "./site-config";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "IRP - Topografía, Ingeniería Estructural y Proyectos Arquitectónicos",
+    default: "IRP | Topografía LiDAR, Ingeniería y Arquitectura",
     template: "%s | IRP",
   },
   description:
-    "Servicios profesionales de topografía LiDAR, ingeniería estructural, proyectos arquitectónicos y estudios hidrológicos en México.",
+    "Topografía LiDAR, ingeniería estructural, proyectos arquitectónicos y estudios hidrológicos con base en Puerto Vallarta.",
   applicationName: "IRP",
   keywords: [
     "topografía",
     "LiDAR",
+    "DJI Matrice 400",
+    "Zenmuse L3",
+    "Estación Multifuncional DJI D-RTK 3",
     "ingeniería estructural",
     "arquitectura",
     "hidrología",
@@ -34,16 +37,16 @@ export const metadata: Metadata = {
     type: "website",
     locale: "es_MX",
     siteName: "IRP",
-    title: "IRP - Topografía, Ingeniería Estructural y Proyectos Arquitectónicos",
+    title: "IRP | Topografía LiDAR, Ingeniería y Arquitectura",
     description:
-      "Topografía LiDAR, ingeniería estructural, arquitectura e hidrología para proyectos en México.",
+      "Captura geoespacial, análisis estructural, arquitectura e hidrología coordinados por IRP.",
     url: "/",
     images: [{ url: "/og.png", width: 1200, height: 630, alt: "IRP Ingeniería y Proyectos" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "IRP - Ingeniería y Proyectos",
-    description: "Topografía, ingeniería estructural, arquitectura e hidrología en México.",
+    title: "IRP | Ingeniería y Proyectos",
+    description: "Topografía LiDAR, ingeniería estructural, arquitectura e hidrología.",
     images: ["/og.png"],
   },
 };

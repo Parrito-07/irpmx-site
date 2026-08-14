@@ -11,8 +11,8 @@ export default function Home() {
       <section className="section">
         <div className="container section-heading">
           <span className="eyebrow">Servicios</span>
-          <h2>Nuestros servicios</h2>
-          <p>Soluciones integrales para proyectos de construcción, infraestructura y desarrollo urbano.</p>
+          <h2>Especialidades coordinadas</h2>
+          <p>Campo, análisis y diseño integrados según el alcance de cada proyecto.</p>
         </div>
         <div className="container service-teaser-grid">
           {services.map((service) => (
@@ -21,7 +21,6 @@ export default function Home() {
               <div>
                 <img className="service-icon service-icon-white" src={service.iconWhite} alt="" aria-hidden="true" />
                 <span>{service.title}</span>
-                <p>{service.summary}</p>
               </div>
             </a>
           ))}
@@ -31,21 +30,30 @@ export default function Home() {
       <section className="split-band">
         <div className="container split-grid">
           <div>
-            <span className="eyebrow">Tecnología avanzada</span>
-            <h2>Equipos y procesos para resultados verificables</h2>
+            <span className="eyebrow">Tecnología geoespacial</span>
+            <h2>Captura, control y procesamiento en un mismo flujo</h2>
             <p>
-              Integramos LiDAR, GNSS RTK, Civil 3D, BIM y modelación especializada para producir información
-              técnica lista para diseñar, construir y controlar obra.
+              Integramos DJI Matrice 400, Zenmuse L3 y Estación Multifuncional DJI D-RTK 3 para documentar el
+              terreno y convertir la captura de campo en información técnica de proyecto.
             </p>
             <div className="tag-list">
               <span>DJI Matrice 400</span>
-              <span>Zenmuse L3 LiDAR</span>
-              <span>GNSS RTK</span>
+              <span>Zenmuse L3</span>
+              <span>Estación Multifuncional DJI D-RTK 3</span>
+              <span>DJI Terra</span>
               <span>AutoCAD Civil 3D</span>
-              <span>BIM / Revit</span>
             </div>
           </div>
-          <img src={images.homeShowcase} alt="Proyecto técnico de IRP" />
+          <div className="technology-gallery">
+            <figure className="technology-image-primary">
+              <img src={images.topographyField} alt="Captura aérea para el levantamiento LiDAR de Singayta" />
+              <figcaption>Captura de campo · Singayta</figcaption>
+            </figure>
+            <figure className="technology-image-detail">
+              <img src={images.topographyDsm} alt="Modelo digital de superficie del levantamiento de Singayta" />
+              <figcaption>Modelo digital de superficie · Singayta</figcaption>
+            </figure>
+          </div>
         </div>
       </section>
 
@@ -53,8 +61,8 @@ export default function Home() {
         <div className="container cta-grid">
           <div>
             <MapPin size={24} />
-            <h2>¿Listo para iniciar tu proyecto?</h2>
-            <p>Contáctanos y recibe una propuesta técnica clara para tu alcance.</p>
+            <h2>Conversemos sobre tu proyecto</h2>
+            <p>Comparte la ubicación, los antecedentes y el entregable que necesitas.</p>
           </div>
           <div className="action-row cta-actions">
             <a className="light-action" href="/contacto">

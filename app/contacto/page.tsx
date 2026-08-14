@@ -5,22 +5,22 @@ import { SiteShell } from "../components/SiteShell";
 
 export const metadata: Metadata = {
   title: "Contacto",
-  description: "Solicita una cotización de IRP para topografía, ingeniería, arquitectura o hidrología.",
+  description: "Comparte con IRP los antecedentes de tu proyecto de topografía, ingeniería, arquitectura o hidrología.",
   alternates: { canonical: "/contacto" },
 };
 
 const faqs = [
   [
-    "¿Cuánto tiempo toma obtener una cotización?",
-    "Normalmente respondemos en menos de 24 horas hábiles con una cotización preliminar.",
+    "¿Cómo inicia una solicitud?",
+    "Comparte la ubicación, el objetivo y los entregables esperados. Con esa información revisamos el alcance contigo.",
   ],
   [
-    "¿Trabajan en toda la República Mexicana?",
-    "Sí, tenemos experiencia en proyectos a nivel nacional y podemos desplazarnos según las necesidades del proyecto.",
+    "¿Dónde se encuentra IRP?",
+    "Nuestra base está en Ixtapa, Puerto Vallarta, Jalisco. La ubicación del proyecto se revisa como parte del alcance.",
   ],
   [
-    "¿Ofrecen servicios de consultoría?",
-    "Sí, ofrecemos consultoría especializada en topografía, ingeniería estructural y arquitectura.",
+    "¿Qué disciplinas pueden integrar?",
+    "Topografía, ingeniería estructural, proyectos arquitectónicos y estudios hidrológicos.",
   ],
   [
     "¿Qué documentación necesito para solicitar un servicio?",
@@ -35,7 +35,7 @@ export default function ContactoPage() {
         <div className="container">
           <span className="eyebrow">Contacto</span>
           <h1>Contáctanos</h1>
-          <p>Estamos listos para ayudarte con tu próximo proyecto. Solicita una cotización sin compromiso.</p>
+          <p>Comparte el contexto de tu proyecto para revisar necesidades, alcance y entregables.</p>
         </div>
       </section>
 
@@ -44,8 +44,8 @@ export default function ContactoPage() {
           <div className="contact-panel">
             <div className="section-heading">
               <span className="eyebrow">Cotización</span>
-              <h2>Envíanos un mensaje</h2>
-              <p>Completa el formulario y nos pondremos en contacto contigo a la brevedad.</p>
+              <h2>Cuéntanos qué necesitas</h2>
+              <p>Incluye la ubicación, los antecedentes disponibles y el resultado que esperas recibir.</p>
             </div>
             <ContactForm />
           </div>
@@ -70,11 +70,11 @@ export default function ContactoPage() {
               </p>
             </div>
             <div className="contact-priority">
-              <h3>¿Necesitas atención inmediata?</h3>
-              <p>Envíanos un mensaje de WhatsApp y te responderemos a la brevedad.</p>
+              <h3>¿Prefieres escribir por WhatsApp?</h3>
+              <p>Usa este canal para compartir una consulta o los datos iniciales de tu proyecto.</p>
               <div className="response-time">
-                <strong>24h</strong>
-                <span>Tiempo promedio de respuesta</span>
+                <strong>WhatsApp</strong>
+                <span>Canal directo de contacto</span>
               </div>
               <a
                 className="primary-action"
@@ -87,7 +87,7 @@ export default function ContactoPage() {
             </div>
             <div className="map-heading">
               <h3>Encuéntranos</h3>
-              <p>Visítanos en nuestra oficina principal en Puerto Vallarta.</p>
+              <p>Consulta la ubicación de nuestra oficina en Puerto Vallarta.</p>
             </div>
             <div className="map-panel">
               <div>

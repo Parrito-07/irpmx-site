@@ -1,4 +1,4 @@
-import { Building2, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { images } from "../data";
 import { CookieNotice } from "./CookieNotice";
 import { HomeLogoMorph } from "./HomeLogoMorph";
@@ -25,7 +25,7 @@ export function SiteShell({ active, darkHeader = false, home = false, children }
         <div className="container footer-grid">
           <div className="footer-brand">
             <img src={images.whiteLogo} alt="IRP" className="footer-logo" />
-            <p>Topografía, ingeniería estructural, proyectos arquitectónicos y estudios hidrológicos.</p>
+            <p>Topografía LiDAR, control GNSS RTK e ingeniería aplicada en México.</p>
             <div className="footer-social">
               <a href="https://www.facebook.com/IRPmex" aria-label="Facebook IRP">
                 <MessageCircle size={18} />
@@ -64,20 +64,25 @@ export function SiteShell({ active, darkHeader = false, home = false, children }
           </div>
           <div className="footer-contact">
             <h3>Contacto</h3>
-            <p>
+            <a
+              className="footer-contact-row"
+              href="https://www.google.com/maps/search/?api=1&query=Ixtapa%2048280%20Puerto%20Vallarta%20Jalisco"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <MapPin size={16} /> Ixtapa 48280, Puerto Vallarta, Jalisco
-            </p>
-            <p>
+            </a>
+            <a className="footer-contact-row" href="tel:+523112435500">
               <Phone size={16} /> (311) 243 5500
-            </p>
-            <p>
-              <Building2 size={16} /> Lunes a viernes, 9:00 AM - 6:00 PM
-            </p>
+            </a>
+            <span className="footer-contact-row">
+              <Clock size={16} /> Lunes a viernes, 9:00 AM - 6:00 PM
+            </span>
           </div>
         </div>
         <div className="container footer-bottom">
           <span>© {new Date().getFullYear()} IRP. Todos los derechos reservados.</span>
-          <span>Construido con excelencia · Diseñado con precisión</span>
+          <span>Rigor técnico · Información clara</span>
         </div>
       </footer>
       <CookieNotice />

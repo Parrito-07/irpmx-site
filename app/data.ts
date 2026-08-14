@@ -1,11 +1,13 @@
 export const images = {
   logo: "/assets/irp-brand/logos/logo-color.png",
   whiteLogo: "/assets/irp-brand/logos/logo-white.png",
-  topographyHero: "/assets/irp/airo-assets-images-pages-services-topography-hero.jpg",
+  topographyHero: "/assets/irp/topography-dji-hero.webp",
+  topographyField: "/assets/irp/topography-l3-field.webp",
+  topographyDsm: "/assets/irp/topography-l3-dsm.webp",
   structuralHero: "/assets/irp/airo-assets-images-pages-services-structural-hero.jpg",
   architectureHero: "/assets/irp/airo-assets-images-pages-services-architecture-hero.jpg",
   hydrologyHero: "/assets/irp/airo-assets-images-pages-services-hydrology-hero.jpg",
-  homeTopography: "/assets/irp/airo-assets-images-pages-home-features-instant-preview.jpg",
+  homeTopography: "/assets/irp/topography-l3-field.webp",
   homeStructural: "/assets/irp/airo-assets-images-pages-home-features-responsive-design.jpg",
   homeArchitecture: "/assets/irp/airo-assets-images-pages-home-features-customizable.jpg",
   homeHydrology: "/assets/irp/airo-assets-images-pages-home-features-hydrology.jpg",
@@ -31,28 +33,28 @@ export const navItems = [
 ];
 
 export const stats = [
-  { value: "350+", label: "Proyectos completados" },
-  { value: "3+", label: "Años de experiencia" },
-  { value: "200+", label: "Clientes satisfechos" },
-  { value: "6+", label: "Profesionales" },
+  { value: "4", label: "Disciplinas técnicas" },
+  { value: "218", label: "Imágenes RGB con RTK fijo · Singayta" },
+  { value: "408 M", label: "Puntos LiDAR · Singayta" },
+  { value: "3", label: "Sistemas DJI integrados" },
 ];
 
 export const aboutStats = [
-  { value: "350+", label: "Proyectos completados" },
-  { value: "6+", label: "Profesionales" },
-  { value: "15+", label: "Estados" },
-  { value: "2023", label: "Fundación" },
+  { value: "4", label: "Disciplinas coordinadas" },
+  { value: "5", label: "Perfiles del equipo" },
+  { value: "2023", label: "Inicio de operaciones" },
+  { value: "PV", label: "Base en Puerto Vallarta" },
 ];
 
 export const services = [
   {
     id: "topografia",
     title: "Topografía",
-    subtitle: "Precisión milimétrica en cada medición",
+    subtitle: "Captura geoespacial para decisiones de proyecto",
     summary:
-      "Levantamientos topográficos, replanteos, geodesia, control de volúmenes y modelos digitales de terreno con tecnología de campo y gabinete.",
+      "Levantamientos terrestres y aéreos, geodesia RTK, control de volúmenes y modelos digitales de terreno.",
     description:
-      "Realizamos levantamientos topográficos con la más alta precisión utilizando tecnología de vanguardia. Nuestros especialistas garantizan datos confiables para cualquier tipo de proyecto, desde obras civiles hasta desarrollos urbanos.",
+      "Integramos captura en campo, control geodésico y procesamiento para producir planos, nubes de puntos y modelos de terreno trazables.",
     image: images.topographyHero,
     iconPrimary: "/assets/irp-brand/icons/topografia-primary.png",
     iconWhite: "/assets/irp-brand/icons/topografia-white.png",
@@ -60,22 +62,22 @@ export const services = [
       {
         title: "Levantamientos topográficos",
         description:
-          "Medición y representación precisa del terreno para proyectos de construcción, urbanización e infraestructura.",
+          "Medición y representación del terreno para proyectos de construcción, urbanización e infraestructura.",
       },
       {
-        title: "Replanteo de obras",
+        title: "Replanteo y control de obra",
         description:
-          "Traslado de planos al terreno con exactitud milimétrica para garantizar la correcta ejecución del proyecto.",
+          "Localización de ejes, cotas y puntos de control conforme a la información del proyecto.",
       },
       {
-        title: "Topografía con drones y LiDAR",
+        title: "Topografía aérea y LiDAR",
         description:
-          "Levantamientos aéreos con DJI Matrice 400 y Zenmuse L3. Procesamos nubes de más de 408 millones de puntos para modelos de terreno de alta resolución.",
+          "Captura con DJI Matrice 400 y Zenmuse L3 para generar nubes de puntos, ortomosaicos y modelos digitales.",
       },
       {
-        title: "GPS RTK y geodesia",
+        title: "Posicionamiento RTK",
         description:
-          "Posicionamiento de alta precisión con tecnología GPS RTK para proyectos que requieren coordenadas absolutas.",
+          "Control geoespacial con Estación Multifuncional DJI D-RTK 3 y observaciones vinculadas al sistema de referencia del proyecto.",
       },
       {
         title: "Batimetría",
@@ -85,32 +87,32 @@ export const services = [
       {
         title: "Control de volúmenes",
         description:
-          "Cálculo preciso de movimientos de tierra, cortes y rellenos para optimizar costos de construcción.",
+          "Cálculo de cortes, rellenos y superficies comparativas para documentar movimientos de tierra.",
       },
     ],
     deliverables: [
       "Planos topográficos digitales (DWG/PDF)",
       "Modelos digitales del terreno (MDT)",
-      "Nube de puntos 3D (>400 M puntos)",
+      "Nubes de puntos 3D",
       "Memorias de cálculo",
       "Coordenadas georreferenciadas GNSS RTK",
     ],
     technology: [
-      "DJI Matrice 400 + Zenmuse L3 (LiDAR)",
-      "GPS RTK / GNSS RTK Trimble",
-      "Estación Total Leica",
-      "Software AutoCAD Civil 3D",
-      "Procesamiento LiDAR - hasta 408 M puntos",
+      "DJI Matrice 400",
+      "Zenmuse L3",
+      "Estación Multifuncional DJI D-RTK 3",
+      "DJI Terra",
+      "AutoCAD Civil 3D",
     ],
   },
   {
     id: "ingenieria",
     title: "Ingeniería Estructural",
-    subtitle: "Estructuras seguras, eficientes y duraderas",
+    subtitle: "Criterios técnicos para diseño y evaluación",
     summary:
       "Diseño, cálculo, supervisión, dictámenes y rehabilitación estructural conforme a criterios técnicos para obra residencial, comercial e industrial.",
     description:
-      "Diseñamos y calculamos estructuras que combinan seguridad, funcionalidad y eficiencia. Nuestro equipo cuenta con amplia experiencia en proyectos residenciales, comerciales e industriales, aplicando normas mexicanas e internacionales.",
+      "Desarrollamos análisis, diseño y documentación estructural para obra residencial, comercial e industrial.",
     image: images.structuralHero,
     iconPrimary: "/assets/irp-brand/icons/ingenieria-primary.png",
     iconWhite: "/assets/irp-brand/icons/ingenieria-white.png",
@@ -118,7 +120,7 @@ export const services = [
       {
         title: "Diseño estructural",
         description:
-          "Cálculo y diseño de estructuras de concreto, acero y mampostería conforme a NTC-RCDF y NMX.",
+          "Cálculo y documentación de estructuras de concreto, acero y mampostería conforme al alcance aplicable.",
       },
       {
         title: "Análisis sísmico",
@@ -128,7 +130,7 @@ export const services = [
       {
         title: "Supervisión estructural",
         description:
-          "Vigilancia técnica durante la construcción para asegurar el cumplimiento del proyecto estructural.",
+          "Seguimiento técnico durante la construcción y registro de observaciones respecto al proyecto estructural.",
       },
       {
         title: "Dictámenes estructurales",
@@ -158,11 +160,11 @@ export const services = [
   {
     id: "arquitectura",
     title: "Proyectos Arquitectónicos",
-    subtitle: "Espacios que inspiran y funcionan",
+    subtitle: "Diseño coordinado para construir",
     summary:
       "Desarrollo arquitectónico desde concepto hasta proyecto ejecutivo, coordinación BIM, visualización y gestión de permisos.",
     description:
-      "Creamos proyectos arquitectónicos que equilibran estética, funcionalidad y viabilidad constructiva. Desde la conceptualización hasta la obtención de permisos, acompañamos a nuestros clientes en cada etapa del diseño y la construcción.",
+      "Desarrollamos proyectos arquitectónicos desde el concepto hasta la documentación ejecutiva y la coordinación de especialidades.",
     image: images.architectureHero,
     iconPrimary: "/assets/irp-brand/icons/arquitectura-primary.png",
     iconWhite: "/assets/irp-brand/icons/arquitectura-white.png",
@@ -210,11 +212,11 @@ export const services = [
   {
     id: "hidrologia",
     title: "Estudios Hidrológicos",
-    subtitle: "Gestión inteligente del agua",
+    subtitle: "Análisis del agua y su relación con el proyecto",
     summary:
       "Análisis hidrológico e hidráulico para drenaje pluvial, canales, zonas de inundación y obras de protección.",
     description:
-      "Realizamos estudios hidrológicos e hidráulicos para diseñar obras de drenaje, control de inundaciones y aprovechamiento de recursos hídricos. Nuestros análisis consideran la seguridad de las obras ante eventos meteorológicos extremos.",
+      "Realizamos análisis hidrológicos e hidráulicos para drenaje, conducción, delimitación de inundaciones y obras de protección.",
     image: images.hydrologyHero,
     iconPrimary: "/assets/irp-brand/icons/hidrologia-primary.png",
     iconWhite: "/assets/irp-brand/icons/hidrologia-white.png",
@@ -232,7 +234,7 @@ export const services = [
       {
         title: "Drenaje pluvial urbano",
         description:
-          "Diseño de sistemas de drenaje para zonas urbanas, considerando el cambio climático y el crecimiento poblacional.",
+          "Análisis y diseño de sistemas de drenaje para zonas urbanas conforme a las condiciones de la cuenca.",
       },
       {
         title: "Estudios de inundación",
@@ -266,7 +268,7 @@ export const processSteps = [
   ["03", "Trabajo de campo", "Ejecución de levantamientos, estudios y recopilación de datos en sitio."],
   ["04", "Procesamiento", "Análisis de datos, cálculos y desarrollo técnico del proyecto en gabinete."],
   ["05", "Revisión", "Presentación de avances y ajustes según la retroalimentación del cliente."],
-  ["06", "Entrega final", "Entrega de documentos, planos y archivos digitales con soporte post-entrega."],
+  ["06", "Entrega final", "Integración de documentos, planos y archivos digitales definidos en el alcance."],
 ] as const;
 
 export const projects = [
@@ -278,45 +280,54 @@ export const projects = [
     categories: ["Residencial", "Estructural"],
     tags: ["Ingeniería Estructural", "Arquitectura", "Supervisión"],
     description:
-      "Supervisión de obra del Fraccionamiento Paraíso 2, asegurando el cumplimiento de especificaciones técnicas, normativas y de calidad en cada etapa constructiva del desarrollo habitacional.",
+      "Seguimiento técnico y registro de obra para el desarrollo habitacional Fraccionamiento Paraíso 2.",
   },
   {
     year: "2024",
-    title: "Programa de Vivienda Nueva CONAVI - Zona Yaqui",
+    title: "Programa de Vivienda - Zona Yaqui",
     location: "Zona Yaqui, Sonora",
     image: images.projectYaqui,
     categories: ["Residencial"],
     tags: ["Vivienda", "Arquitectura", "Gestión"],
     description:
-      "Construcción de 175 viviendas nuevas para la Comisión Nacional de Vivienda (CONAVI) en la Zona Yaqui, dotando de espacios dignos y funcionales a familias de la región.",
+      "Participación técnica en un programa de vivienda para comunidades de la Zona Yaqui, Sonora.",
   },
   {
     year: "2023",
-    title: "Programa de Mejora Urbana CONAVI - 192 Viviendas",
+    title: "Programa de Mejora Urbana - Bahía de Banderas",
     location: "Bahía de Banderas, Nayarit",
     image: images.projectBahia,
     categories: ["Residencial"],
     tags: ["Vivienda", "Mejora urbana", "Construcción"],
     description:
-      "Desarrollo de 192 viviendas para CONAVI dentro del Programa de Mejora Urbana. El proyecto contempló remodelaciones, ampliaciones y vivienda nueva para mejorar las condiciones habitacionales de familias de Bahía de Banderas.",
+      "Intervenciones de vivienda dentro de un programa de mejora urbana en Bahía de Banderas, Nayarit.",
+  },
+  {
+    year: "2026",
+    title: "Levantamiento LiDAR - Singayta",
+    location: "Singayta, San Blas, Nayarit",
+    image: images.topographyDsm,
+    categories: ["Topografía"],
+    tags: ["DJI Matrice 400", "Zenmuse L3", "Estación Multifuncional DJI D-RTK 3"],
+    description:
+      "Caso documentado de captura aérea, control RTK y procesamiento LiDAR para generar nube de puntos, ortomosaico y modelos digitales del terreno.",
   },
 ];
 
 export const values = [
-  ["Misión", "Proveer servicios de topografía, ingeniería estructural, arquitectura y estudios hidrológicos de la más alta calidad, garantizando la seguridad, funcionalidad y estética de cada proyecto con un equipo comprometido y tecnología de vanguardia."],
-  ["Visión", "Ser la empresa líder en ingeniería integral en México, reconocida por la excelencia técnica, la innovación y el impacto positivo en el desarrollo urbano y la infraestructura del país."],
-  ["Propósito", "Transformar el entorno construido de México con proyectos que mejoren la calidad de vida, respeten el medio ambiente y contribuyan al desarrollo sostenible."],
-  ["Excelencia", "Nos comprometemos con los más altos estándares de calidad en cada proyecto que emprendemos."],
-  ["Compromiso", "Cada cliente es una prioridad. Nos dedicamos a superar sus expectativas en tiempo y forma."],
+  ["Misión", "Integrar topografía, ingeniería estructural, arquitectura e hidrología en soluciones técnicas claras para cada proyecto."],
+  ["Visión", "Consolidar una práctica de ingeniería multidisciplinaria basada en información trazable y coordinación profesional."],
+  ["Propósito", "Convertir datos de campo y criterios de diseño en decisiones útiles para planear, construir y operar."],
+  ["Rigor técnico", "Documentamos criterios, procesos y entregables de acuerdo con el alcance acordado."],
+  ["Comunicación", "Mantenemos una comunicación directa para alinear necesidades, avances y decisiones."],
   ["Integridad", "Actuamos con honestidad y transparencia en todos nuestros procesos y relaciones profesionales."],
-  ["Trabajo en equipo", "Nuestro equipo multidisciplinario colabora para ofrecer soluciones integrales y eficientes."],
+  ["Trabajo en equipo", "Coordinamos especialidades para mantener consistencia entre campo, cálculo, diseño y documentación."],
 ] as const;
 
 export const timeline = [
-  ["2023", "Fundación de IRP", "Inicio de operaciones en Puerto Vallarta, Jalisco."],
-  ["2024", "Primeros proyectos", "Consolidación en topografía, estructura, arquitectura e hidrología en la región."],
-  ["2025", "Expansión de servicios", "Incorporación de estudios hidrológicos y proyectos a nivel nacional."],
-  ["2026", "Crecimiento continuo", "Más de 350 proyectos completados y 200 clientes satisfechos."],
+  ["2023", "Inicio de operaciones", "IRP establece su base de trabajo en Puerto Vallarta, Jalisco."],
+  ["Actualidad", "Práctica multidisciplinaria", "Coordinación de topografía, estructura, arquitectura e hidrología."],
+  ["Singayta", "Caso LiDAR", "Captura con DJI Matrice 400, Zenmuse L3 y control con Estación Multifuncional DJI D-RTK 3."],
 ] as const;
 
 export const team = [
@@ -324,28 +335,28 @@ export const team = [
     name: "Ing. Richard Parra",
     role: "Director de Ingeniería",
     image: images.teamDirector,
-    detail: "10 años de experiencia",
+    detail: "Dirección técnica y gestión de proyectos",
     skills: ["Ingeniería estructural", "Topografía", "Gestión de proyectos"],
   },
   {
     name: "Arq. Roberto Romo",
     role: "Director de Arquitectura",
     image: images.teamArchitect,
-    detail: "30 años de experiencia",
+    detail: "Dirección de diseño y proyectos urbanos",
     skills: ["Diseño arquitectónico", "Proyectos urbanos"],
   },
   {
     name: "M.I. Miguel Flores",
     role: "Jefe de Ingeniería Estructural",
     image: images.teamStructural,
-    detail: "11 años de experiencia",
+    detail: "Análisis y diseño estructural",
     skills: ["Maestría en Ing. Estructural", "Análisis estructural", "Diseño sísmico"],
   },
   {
     name: "Arq. Ángel Gómez",
     role: "Jefe de Arquitectura",
     image: images.teamTopography,
-    detail: "10 años de experiencia",
+    detail: "Coordinación arquitectónica y supervisión",
     skills: ["Arquitectura", "Supervisión y gestión de proyectos"],
   },
   {
@@ -357,4 +368,4 @@ export const team = [
   },
 ];
 
-export const affiliations = ["INEGI", "Autodesk", "BIM", "Revit", "Civil 3D"] as const;
+export const technicalStack = ["DJI Terra", "AutoCAD Civil 3D", "Revit", "HEC-RAS", "SAP2000"] as const;

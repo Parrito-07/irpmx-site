@@ -6,7 +6,7 @@ import { processSteps, services } from "../data";
 export const metadata: Metadata = {
   title: "Servicios",
   description:
-    "Servicios de topografía, ingeniería estructural, proyectos arquitectónicos y estudios hidrológicos de IRP.",
+    "Topografía LiDAR, ingeniería estructural, proyectos arquitectónicos y estudios hidrológicos de IRP.",
   alternates: { canonical: "/servicios" },
 };
 
@@ -16,10 +16,10 @@ export default function ServiciosPage() {
       <section className="page-hero">
         <div className="container">
           <span className="eyebrow">Nuestras especialidades</span>
-          <h1>Servicios de ingeniería de alto nivel</h1>
+          <h1>Servicios técnicos para cada etapa del proyecto</h1>
           <p>
-            Soluciones integrales en topografía, ingeniería estructural, arquitectura e hidrología para proyectos de
-            cualquier escala y complejidad.
+            Coordinamos topografía, ingeniería estructural, arquitectura e hidrología con alcances y entregables
+            definidos.
           </p>
           <div className="tag-list">
             {services.map((service) => (
@@ -76,8 +76,8 @@ export default function ServiciosPage() {
       <section className="section muted">
         <div className="container section-heading center">
           <span className="eyebrow">Proceso</span>
-          <h2>Nuestro proceso de trabajo</h2>
-          <p>Un método probado para entregar información técnica clara, útil y verificable.</p>
+          <h2>Del alcance a la entrega</h2>
+          <p>Un flujo ordenado para documentar decisiones y mantener trazabilidad técnica.</p>
         </div>
         <div className="container process-grid">
           {processSteps.map(([number, title, description]) => (
@@ -94,8 +94,8 @@ export default function ServiciosPage() {
         <div className="container cta-grid">
           <div>
             <Phone size={24} />
-            <h2>¿Necesitas alguno de nuestros servicios?</h2>
-            <p>Solicita una consulta sin costo y definimos el alcance técnico de tu proyecto.</p>
+            <h2>Define el siguiente paso de tu proyecto</h2>
+            <p>Compártenos la ubicación, los antecedentes y el entregable que necesitas.</p>
           </div>
           <div className="action-row cta-actions">
             <a className="light-action" href="/contacto">

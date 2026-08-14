@@ -34,6 +34,9 @@ type GraphResponse = {
   };
   error?: {
     message?: string;
+    code?: number;
+    error_subcode?: number;
+    type?: string;
   };
 };
 
@@ -102,15 +105,28 @@ async function proxyFallbackPosts(request: Request, fallbackUrl: string, numeric
   );
 }
 
+async function proxyConfiguredFallbackPosts(request: Request, numericPageId: string) {
+  const fallbackUrl =
+    (await readRuntimeValue("FACEBOOK_API_FALLBACK_URL")) || DEFAULT_FACEBOOK_API_FALLBACK_URL;
+  return proxyFallbackPosts(request, fallbackUrl, numericPageId);
+}
+
+function isExpiredAccessTokenError(error?: GraphResponse["error"]) {
+  if (error?.code !== 190) return false;
+  const expiredSubcodes = new Set([458, 459, 460, 463, 464, 467]);
+  return (
+    (typeof error.error_subcode === "number" && expiredSubcodes.has(error.error_subcode)) ||
+    /expired|session has expired|access token.*(?:invalid|expired)/i.test(error.message || "")
+  );
+}
+
 export async function GET(request: Request) {
   const token = await readRuntimeValue("FACEBOOK_PAGE_ACCESS_TOKEN");
   const pageId = (await readRuntimeValue("FACEBOOK_PAGE_ID")) || DEFAULT_PAGE_ID;
   const numericPageId = (await readRuntimeValue("FACEBOOK_NUMERIC_PAGE_ID")) || DEFAULT_NUMERIC_PAGE_ID;
 
   if (!token) {
-    const fallbackUrl =
-      (await readRuntimeValue("FACEBOOK_API_FALLBACK_URL")) || DEFAULT_FACEBOOK_API_FALLBACK_URL;
-    return proxyFallbackPosts(request, fallbackUrl, numericPageId);
+    return proxyConfiguredFallbackPosts(request, numericPageId);
   }
 
   const requestUrl = new URL(request.url);
@@ -144,6 +160,9 @@ export async function GET(request: Request) {
   const payload = (await graphResponse.json()) as GraphResponse;
 
   if (!graphResponse.ok || payload.error) {
+    if (isExpiredAccessTokenError(payload.error)) {
+      return proxyConfiguredFallbackPosts(request, numericPageId);
+    }
     return Response.json(
       { error: payload.error?.message || "Facebook no devolvió publicaciones." },
       { status: graphResponse.status || 500 },
