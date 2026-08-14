@@ -505,25 +505,30 @@ textarea {
 }
 
 .hero-discipline {
-  display: flex;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
   min-height: 70px;
-  align-items: flex-start;
-  gap: 15px;
+  align-items: center;
+  column-gap: 15px;
   margin-top: 16px;
 }
 
 .hero-discipline img {
   width: 54px;
   height: 54px;
-  margin-top: 4px;
+  margin: 0;
+  align-self: center;
   object-fit: contain;
 }
 
 .hero-discipline h2 {
+  min-width: 0;
   margin: 0;
+  align-self: center;
   color: #fff;
   font-size: 2.65rem;
   line-height: 1.06;
+  text-wrap: balance;
 }
 
 .hero-summary {
@@ -2565,21 +2570,21 @@ a.footer-contact-row:hover {
   }
 
   .hero-discipline {
-    min-height: 54px;
-    gap: 11px;
+    grid-template-columns: 42px minmax(0, 1fr);
+    min-height: 3.82rem;
+    column-gap: 11px;
   }
 
   .hero-discipline img {
     width: 42px;
     height: 42px;
-    margin-top: 3px;
+    margin: 0;
   }
 
   .hero-discipline h2 {
-    min-height: 2.12em;
-    display: flex;
-    align-items: flex-start;
-    font-size: 1.8rem;
+    min-height: 0;
+    display: block;
+    font-size: clamp(1.55rem, 7vw, 1.8rem);
   }
 
   .hero-summary {
