@@ -2,7 +2,7 @@
 
 import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { images, services, stats } from "../data";
+import { images, services } from "../data";
 import { getHorizontalSwipeDirection } from "../lib/gesture";
 
 const phrases = ["Diseñado con precisión", "Construido con excelencia"] as const;
@@ -299,17 +299,6 @@ export function HomeHero() {
           <span className="sr-only" aria-live="polite" aria-atomic="true">
             {announcement}
           </span>
-        </div>
-      </section>
-
-      <section className="hero-stats-band" aria-label="Resultados IRP">
-        <div className="container stats-row">
-          {stats.map((stat) => (
-            <div key={stat.label}>
-              <strong>{stat.value}</strong>
-              <span>{stat.label}</span>
-            </div>
-          ))}
         </div>
       </section>
     </>

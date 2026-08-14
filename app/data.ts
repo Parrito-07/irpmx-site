@@ -3,6 +3,7 @@ export const images = {
   whiteLogo: "/assets/irp-brand/logos/logo-white.png",
   topographyHero: "/assets/irp/topography-dji-hero.webp",
   topographyField: "/assets/irp/topography-l3-field.webp",
+  aerialCoast: "/assets/irp/aerial-coast-estuary.webp",
   structuralHero: "/assets/irp/airo-assets-images-pages-services-structural-hero.jpg",
   architectureHero: "/assets/irp/airo-assets-images-pages-services-architecture-hero.jpg",
   hydrologyHero: "/assets/irp/airo-assets-images-pages-services-hydrology-hero.jpg",
@@ -18,7 +19,6 @@ export const images = {
   teamStructural: "/assets/irp/airo-assets-images-pages-about-team-structural.jpg",
   teamTopography: "/assets/irp/airo-assets-images-pages-about-team-topography.jpg",
   teamNoelia: "/assets/irp/airo-assets-images-pages-about-team-noelia-ghyslem.jpg",
-  projectParaiso: "/assets/irp/topography-dji-hero.webp",
   projectSanBlas: "/assets/irp/topography-l3-field.webp",
 } as const;
 
@@ -28,13 +28,6 @@ export const navItems = [
   { href: "/nosotros", label: "Nosotros" },
   { href: "/publicaciones", label: "Publicaciones" },
   { href: "/contacto", label: "Contacto" },
-];
-
-export const stats = [
-  { value: "3", label: "Casos técnicos curados" },
-  { value: "2", label: "Municipios publicados" },
-  { value: "4", label: "Disciplinas coordinadas" },
-  { value: "2023", label: "Inicio de operaciones" },
 ];
 
 export const aboutStats = [
@@ -272,36 +265,14 @@ export const processSteps = [
 export const projects = [
   {
     year: "2026",
-    title: "Paraíso 2 · Control topográfico",
-    location: "Bahía de Banderas, Nayarit",
-    image: images.projectParaiso,
-    imageLabel: "Tecnología empleada",
-    categories: ["Topografía"],
-    tags: ["LiDAR", "GNSS RTK", "Civil 3D", "Control de obra"],
-    description:
-      "Seguimiento topográfico de terracerías mediante campañas LiDAR, control GNSS RTK y modelado de superficies para comparar avances, revisar niveles y preparar perfiles, secciones y volúmenes.",
-  },
-  {
-    year: "2026",
     title: "Levantamiento LiDAR en vegetación densa",
     location: "San Blas, Nayarit",
     image: images.projectSanBlas,
-    imageLabel: "Captura aérea anonimizada",
+    imageLabel: "Captura aérea",
     categories: ["Topografía"],
     tags: ["DJI Matrice 400", "Zenmuse L3", "GNSS RTK", "LiDAR"],
     description:
       "Captura aérea con DJI Matrice 400 y Zenmuse L3, apoyada con control GNSS RTK, para generar nubes de puntos, modelos de superficie y curvas de nivel.",
-  },
-  {
-    year: "2026",
-    title: "Diseño estructural para vivienda de cuatro niveles",
-    location: "Bahía de Banderas, Nayarit",
-    image: images.structuralHero,
-    imageLabel: "Visual institucional de referencia",
-    categories: ["Estructural"],
-    tags: ["Análisis estructural", "Cimentación", "Planos ejecutivos"],
-    description:
-      "Diseño y documentación estructural para una vivienda residencial de cuatro niveles, con análisis de cargas, criterios de cimentación y planos ejecutivos.",
   },
 ];
 

@@ -8,7 +8,7 @@ import {
   getFacebookProjectLocation,
   isFacebookProject,
 } from "../app/lib/facebook.ts";
-import { isFacebookPostSafeToRepublish, sanitizeFacebookPost } from "../app/api/facebook/posts/privacy.ts";
+import { normalizeFacebookPost } from "../app/api/facebook/posts/privacy.ts";
 import { getHorizontalSwipeDirection } from "../app/lib/gesture.ts";
 
 async function loadWorker() {
@@ -66,6 +66,8 @@ test("server-renders the IRP home page", async () => {
   assert.match(html, /Especialidades coordinadas/i);
   assert.match(html, /DJI Matrice 400/i);
   assert.match(html, /D-RTK 3/i);
+  assert.match(html, /aerial-coast-estuary\.webp/i);
+  assert.doesNotMatch(html, /Casos técnicos curados|Municipios publicados/i);
   assert.doesNotMatch(html, /Estación Total|teodolito|total station/i);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/i);
 });
@@ -82,9 +84,10 @@ test("server-renders the publications page shell", async () => {
   assert.equal(response.status, 200);
 
   const html = await response.text();
-  assert.match(html, /Publicaciones de IRP/i);
+  assert.match(html, /Campo, obra y tecnología/i);
   assert.match(html, /facebook\.com\/IRPmex/i);
-  assert.match(html, /Avances de obra, trabajo de campo y proyectos/i);
+  assert.match(html, /Avances, procesos y aprendizajes del equipo IRP/i);
+  assert.doesNotMatch(html, /revisión de privacidad|sin nombres de clientes|puede tardar algunos minutos/i);
 });
 
 test("preserves the migrated content baseline across every public page", async () => {
@@ -102,11 +105,9 @@ test("preserves the migrated content baseline across every public page", async (
     [
       "/proyectos",
       [
-        /Proyectos y casos técnicos/i,
-        /Paraíso 2 · Control topográfico/i,
+        /Ingeniería aplicada en campo y gabinete/i,
+        /modelos, planos y decisiones técnicas/i,
         /Levantamiento LiDAR en vegetación densa/i,
-        /Diseño estructural para vivienda de cuatro niveles/i,
-        /municipio y estado/i,
       ],
     ],
     [
@@ -139,6 +140,13 @@ test("preserves the migrated content baseline across every public page", async (
     const html = await response.text();
     for (const expected of expectedContent) assert.match(html, expected);
   }
+
+  const projectsResponse = await render("/proyectos");
+  const projectsHtml = await projectsResponse.text();
+  assert.doesNotMatch(
+    projectsHtml,
+    /máximo municipio|única excepción|Paraíso 2 · Control topográfico|Diseño estructural para vivienda/i,
+  );
 });
 
 test("bundles Lora as the global local font", async () => {
@@ -164,6 +172,7 @@ test("uses the official IRP logos, service icons, and palette", async () => {
     "../public/assets/irp-brand/icons/hidrologia-primary.png",
     "../public/assets/irp/topography-dji-hero.webp",
     "../public/assets/irp/topography-l3-field.webp",
+    "../public/assets/irp/aerial-coast-estuary.webp",
     "../public/assets/irp/airo-assets-images-pages-services-structural-hero.jpg",
   ];
 
@@ -193,7 +202,6 @@ test("uses the official IRP logos, service icons, and palette", async () => {
 });
 
 test("facebook API proxies the fallback feed when token is absent", async () => {
-  const worker = await loadWorker();
   const originalFetch = globalThis.fetch;
   process.env.FACEBOOK_API_FALLBACK_URL = "https://example.test/facebook/posts";
   delete process.env.FACEBOOK_PAGE_ACCESS_TOKEN;
@@ -201,24 +209,48 @@ test("facebook API proxies the fallback feed when token is absent", async () => 
   globalThis.fetch = async (input, init) => {
     const url = input instanceof Request ? input.url : String(input);
     if (url.startsWith("https://example.test/facebook/posts")) {
-      assert.match(url, /limit=1/);
+      assert.match(url, /limit=2/);
       return Response.json({
         posts: [
           {
             id: "110943617435293_123",
-            message: "Publicación de prueba",
+            message: "Levantamiento topográfico integral LiDAR para Omni en Singayta.",
+            story: "IRP agregó tres fotos nuevas.",
+            full_picture: "https://example.test/original-cover.jpg",
             permalink_url: "https://www.facebook.com/IRPmex/posts/123",
+            attachments: {
+              data: [
+                {
+                  type: "photo",
+                  media: { image: { src: "https://example.test/original-photo.jpg" } },
+                },
+              ],
+            },
+          },
+          {
+            id: "110943617435293_124",
+            full_picture: "https://example.test/media-only-cover.jpg",
+            permalink_url: "https://www.facebook.com/IRPmex/posts/124",
+            attachments: {
+              data: [
+                {
+                  type: "photo",
+                  media: { image: { src: "https://example.test/media-only-photo.jpg" } },
+                },
+              ],
+            },
           },
         ],
-        paging: { hasNext: false },
+        paging: { after: "fallback-cursor", hasNext: true },
       });
     }
     return originalFetch(input, init);
   };
 
   try {
+    const worker = await loadWorker();
     const response = await worker.fetch(
-      new Request("http://localhost/api/facebook/posts?limit=1", {
+      new Request("http://localhost/api/facebook/posts?limit=2", {
         headers: { accept: "application/json" },
       }),
       {
@@ -234,13 +266,29 @@ test("facebook API proxies the fallback feed when token is absent", async () => 
 
     assert.equal(response.status, 200);
     const payload = await response.json();
-    assert.equal(payload.posts[0].message, undefined);
-    assert.equal(payload.posts[0].public_title, "Actividad de IRP");
-    assert.equal(payload.posts[0].public_summary, "Actualización de actividad técnica publicada por IRP.");
+    assert.equal(payload.posts.length, 2);
+    assert.equal(payload.posts[0].message, "Levantamiento topográfico integral LiDAR para Omni en Singayta.");
+    assert.equal(payload.posts[0].story, "IRP agregó tres fotos nuevas.");
+    assert.equal(payload.posts[0].full_picture, "https://example.test/original-cover.jpg");
+    assert.deepEqual(payload.posts[0].attachments, {
+      data: [
+        {
+          type: "photo",
+          media: { image: { src: "https://example.test/original-photo.jpg" } },
+        },
+      ],
+    });
+    assert.deepEqual(payload.posts[0].project_categories, ["Topografía"]);
+    assert.deepEqual(payload.posts[0].public_tags, ["Topografía", "LiDAR"]);
     assert.equal(
       payload.posts[0].facebook_url,
       "https://www.facebook.com/story.php?story_fbid=123&id=110943617435293",
     );
+    assert.equal(payload.posts[1].message, undefined);
+    assert.equal(payload.posts[1].story, undefined);
+    assert.equal(payload.posts[1].full_picture, "https://example.test/media-only-cover.jpg");
+    assert.equal(payload.posts[1].attachments.data[0].media.image.src, "https://example.test/media-only-photo.jpg");
+    assert.deepEqual(payload.paging, { after: "fallback-cursor", hasNext: true });
   } finally {
     globalThis.fetch = originalFetch;
     delete process.env.FACEBOOK_API_FALLBACK_URL;
@@ -248,7 +296,6 @@ test("facebook API proxies the fallback feed when token is absent", async () => 
 });
 
 test("facebook API keeps the feed available when the Meta token expires", async () => {
-  const worker = await loadWorker();
   const originalFetch = globalThis.fetch;
   process.env.FACEBOOK_PAGE_ACCESS_TOKEN = "expired-test-token";
   process.env.FACEBOOK_API_FALLBACK_URL = "https://example.test/facebook/posts";
@@ -273,14 +320,30 @@ test("facebook API keeps the feed available when the Meta token expires", async 
     if (url.startsWith("https://example.test/facebook/posts")) {
       fallbackCalls += 1;
       return Response.json({
-        posts: [{ id: "110943617435293_999", message: "Levantamiento topográfico con LiDAR." }],
-        paging: { hasNext: false },
+        posts: [
+          {
+            id: "110943617435293_999",
+            message: "Levantamiento topográfico con LiDAR para Omni.",
+            story: "IRP agregó un video nuevo.",
+            full_picture: "https://example.test/fallback-video-cover.jpg",
+            attachments: {
+              data: [
+                {
+                  type: "video_inline",
+                  media: { source: "https://example.test/fallback-video.mp4" },
+                },
+              ],
+            },
+          },
+        ],
+        paging: { after: "fallback-next", hasNext: true },
       });
     }
     return originalFetch(input);
   };
 
   try {
+    const worker = await loadWorker();
     const response = await worker.fetch(
       new Request("http://localhost/api/facebook/posts?limit=1"),
       { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
@@ -290,12 +353,104 @@ test("facebook API keeps the feed available when the Meta token expires", async 
     assert.equal(response.status, 200);
     const payload = await response.json();
     assert.equal(payload.posts[0].id, "110943617435293_999");
+    assert.equal(payload.posts[0].message, "Levantamiento topográfico con LiDAR para Omni.");
+    assert.equal(payload.posts[0].story, "IRP agregó un video nuevo.");
+    assert.equal(payload.posts[0].full_picture, "https://example.test/fallback-video-cover.jpg");
+    assert.equal(payload.posts[0].attachments.data[0].media.source, "https://example.test/fallback-video.mp4");
+    assert.deepEqual(payload.paging, { after: "fallback-next", hasNext: true });
     assert.equal(graphCalls, 1);
     assert.equal(fallbackCalls, 1);
   } finally {
     globalThis.fetch = originalFetch;
     delete process.env.FACEBOOK_PAGE_ACCESS_TOKEN;
     delete process.env.FACEBOOK_API_FALLBACK_URL;
+  }
+});
+
+test("facebook API preserves original Graph text, story, names, locations, and media", async () => {
+  const originalFetch = globalThis.fetch;
+  process.env.FACEBOOK_PAGE_ACCESS_TOKEN = "active-test-token";
+  delete process.env.FACEBOOK_API_FALLBACK_URL;
+  let graphCalls = 0;
+
+  globalThis.fetch = async (input) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url.startsWith("https://graph.facebook.com/")) {
+      graphCalls += 1;
+      assert.match(url, /fields=.*message/i);
+      assert.match(url, /story/);
+      assert.match(url, /full_picture/);
+      assert.match(url, /attachments/);
+      return Response.json({
+        data: [
+          {
+            id: "110943617435293_777",
+            message: "Levantamiento topográfico integral para Omni en Singayta, San Blas, Nayarit.",
+            story: "IRP agregó dos fotos nuevas.",
+            created_time: "2026-08-14T12:00:00Z",
+            full_picture: "https://example.test/graph-cover.jpg",
+            permalink_url: "https://www.facebook.com/IRPmex/posts/777",
+            attachments: {
+              data: [
+                {
+                  type: "album",
+                  subattachments: {
+                    data: [
+                      { type: "photo", media: { image: { src: "https://example.test/graph-1.jpg" } } },
+                      { type: "photo", media: { image: { src: "https://example.test/graph-2.jpg" } } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            id: "110943617435293_778",
+            full_picture: "https://example.test/graph-media-only.jpg",
+            permalink_url: "https://www.facebook.com/IRPmex/posts/778",
+            attachments: {
+              data: [
+                { type: "photo", media: { image: { src: "https://example.test/graph-media-only.jpg" } } },
+              ],
+            },
+          },
+        ],
+        paging: {
+          cursors: { after: "graph-next" },
+          next: "https://graph.facebook.com/next-page",
+        },
+      });
+    }
+    return originalFetch(input);
+  };
+
+  try {
+    const worker = await loadWorker();
+    const response = await worker.fetch(
+      new Request("http://localhost/api/facebook/posts?limit=2"),
+      { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+      { waitUntil() {}, passThroughOnException() {} },
+    );
+
+    assert.equal(response.status, 200);
+    const payload = await response.json();
+    assert.equal(payload.posts.length, 2);
+    assert.equal(
+      payload.posts[0].message,
+      "Levantamiento topográfico integral para Omni en Singayta, San Blas, Nayarit.",
+    );
+    assert.equal(payload.posts[0].story, "IRP agregó dos fotos nuevas.");
+    assert.equal(payload.posts[0].full_picture, "https://example.test/graph-cover.jpg");
+    assert.equal(payload.posts[0].attachments.data[0].subattachments.data.length, 2);
+    assert.equal(payload.posts[0].public_location, "San Blas, Nayarit");
+    assert.deepEqual(payload.posts[0].project_categories, ["Topografía"]);
+    assert.equal(payload.posts[1].message, undefined);
+    assert.equal(payload.posts[1].full_picture, "https://example.test/graph-media-only.jpg");
+    assert.deepEqual(payload.paging, { after: "graph-next", hasNext: true });
+    assert.equal(graphCalls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete process.env.FACEBOOK_PAGE_ACCESS_TOKEN;
   }
 });
 
@@ -346,41 +501,49 @@ test("classifies only concrete Facebook work as projects", () => {
   assert.equal(isFacebookProject({ id: "page_5", message: "El geoide terrestre y la gravedad." }), false);
 });
 
-test("publishes Facebook updates through a municipal privacy filter", () => {
-  const municipalCase = sanitizeFacebookPost({
+test("normalizes Facebook updates without removing original content", () => {
+  const originalPost = {
     id: "page_10",
-    message: "Levantamiento topográfico LiDAR en Singayta con DJI Matrice 400 y Zenmuse L3.",
+    message:
+      "Levantamiento topográfico integral LiDAR para Omni en Singayta, municipio de San Blas, Nayarit.",
+    story: "IRP agregó nuevas fotos de Omni en Singayta.",
     created_time: "2026-08-13T12:00:00Z",
-    full_picture: "https://example.test/unreviewed.jpg",
-  });
-  assert.ok(municipalCase);
-  assert.equal(municipalCase.message, undefined);
-  assert.equal(municipalCase.story, undefined);
-  assert.equal(municipalCase.full_picture, undefined);
-  assert.equal(municipalCase.public_location, "San Blas, Nayarit");
-  assert.match(municipalCase.public_title, /Levantamiento LiDAR · San Blas/i);
-  assert.doesNotMatch(JSON.stringify(municipalCase), /Singayta/i);
+    full_picture: "https://example.test/original.jpg",
+    permalink_url: "https://www.facebook.com/IRPmex/posts/10",
+    attachments: {
+      data: [
+        {
+          type: "photo",
+          media: { image: { src: "https://example.test/original-attachment.jpg" } },
+        },
+      ],
+    },
+  };
+  const normalized = normalizeFacebookPost(originalPost);
 
-  const permittedProject = sanitizeFacebookPost({
+  assert.equal(normalized.message, originalPost.message);
+  assert.equal(normalized.story, originalPost.story);
+  assert.equal(normalized.full_picture, originalPost.full_picture);
+  assert.equal(normalized.permalink_url, originalPost.permalink_url);
+  assert.deepEqual(normalized.attachments, originalPost.attachments);
+  assert.match(JSON.stringify(normalized), /Omni/);
+  assert.match(JSON.stringify(normalized), /Singayta/);
+  assert.equal(normalized.public_location, "San Blas, Nayarit");
+  assert.deepEqual(normalized.project_categories, ["Topografía"]);
+  assert.deepEqual(normalized.public_tags, ["Topografía", "LiDAR"]);
+  assert.equal(normalized.is_project, true);
+
+  const mediaOnly = normalizeFacebookPost({
     id: "page_11",
-    message: "Control topográfico y seguimiento en Paraíso 2.",
+    full_picture: "https://example.test/media-only.jpg",
+    attachments: {
+      data: [{ type: "photo", media: { image: { src: "https://example.test/media-only.jpg" } } }],
+    },
   });
-  assert.ok(permittedProject);
-  assert.equal(permittedProject.public_location, "Bahía de Banderas, Nayarit");
-  assert.match(permittedProject.public_title, /Paraíso 2/i);
-
-  const restrictedProject = { id: "page_12", message: "Levantamiento topográfico para el desarrollo Omni." };
-  assert.equal(isFacebookPostSafeToRepublish(restrictedProject), false);
-  assert.equal(sanitizeFacebookPost(restrictedProject), null);
-});
-
-test("keeps forbidden client and sub-municipal names out of rendered pages", async () => {
-  const forbidden = /Singayta|\bOmni\b|Zona Yaqui|CONAVI|Ixtapa 48280|Av\. Real Ixtapa/i;
-  for (const path of ["/", "/proyectos", "/publicaciones", "/contacto", "/nosotros", "/servicios"]) {
-    const response = await render(path);
-    assert.equal(response.status, 200, `${path} debe responder correctamente`);
-    assert.doesNotMatch(await response.text(), forbidden, `${path} no debe publicar identificadores restringidos`);
-  }
+  assert.equal(mediaOnly.message, undefined);
+  assert.equal(mediaOnly.story, undefined);
+  assert.equal(mediaOnly.full_picture, "https://example.test/media-only.jpg");
+  assert.equal(mediaOnly.attachments.data.length, 1);
 });
 
 test("creates mobile-safe Facebook links while preserving video links", () => {

@@ -1,4 +1,4 @@
-import { sanitizeFacebookPost } from "./privacy";
+import { normalizeFacebookPost } from "./privacy";
 
 export const dynamic = "force-dynamic";
 
@@ -98,15 +98,12 @@ async function proxyFallbackPosts(request: Request, fallbackUrl: string, numeric
 
   return Response.json(
     {
-      posts: (payload.posts ?? [])
-        .filter((post) => Boolean(post.message?.trim() || post.story?.trim()))
-        .flatMap((post) => {
-          const publicPost = sanitizeFacebookPost({
-            ...post,
-            facebook_url: normalizeFacebookUrl(post, numericPageId),
-          });
-          return publicPost ? [publicPost] : [];
+      posts: (payload.posts ?? []).map((post) =>
+        normalizeFacebookPost({
+          ...post,
+          facebook_url: normalizeFacebookUrl(post, numericPageId),
         }),
+      ),
       paging: payload.paging,
     },
     { headers: { "Cache-Control": "s-maxage=300, stale-while-revalidate=600" } },
@@ -179,15 +176,12 @@ export async function GET(request: Request) {
 
   return Response.json(
     {
-      posts: (payload.data ?? [])
-        .filter((post) => Boolean(post.message?.trim() || post.story?.trim()))
-        .flatMap((post) => {
-          const publicPost = sanitizeFacebookPost({
-            ...post,
-            facebook_url: normalizeFacebookUrl(post, numericPageId),
-          });
-          return publicPost ? [publicPost] : [];
+      posts: (payload.data ?? []).map((post) =>
+        normalizeFacebookPost({
+          ...post,
+          facebook_url: normalizeFacebookUrl(post, numericPageId),
         }),
+      ),
       paging: {
         after: payload.paging?.cursors?.after,
         hasNext: Boolean(payload.paging?.next && payload.paging?.cursors?.after),

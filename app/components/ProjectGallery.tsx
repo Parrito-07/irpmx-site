@@ -11,6 +11,8 @@ import {
   getFacebookProjectLocation,
   getFacebookProjectTags,
   getFacebookProjectTitle,
+  getPostImages,
+  getVideoSource,
   isFacebookProject,
   projectCategories,
   type FacebookPost,
@@ -37,31 +39,41 @@ type ProjectItem = {
   imageLabel?: string;
   displayDate?: string;
   facebookPost?: FacebookPost;
+  facebookStory?: string;
+  facebookMessage?: string;
 };
 
-const fixedProjects: ProjectItem[] = projects.map((project, index) => {
-  const declaredCategories = project.categories.filter((category): category is ProjectCategory =>
-    projectCategories.includes(category as ProjectCategory),
-  );
-  const categories = declaredCategories.length
-    ? declaredCategories
-    : classifyProjectText([project.title, project.description, ...project.tags].join(" "));
-  return {
-    id: `fixed-${project.year}-${index}`,
-    title: project.title,
-    description: project.description,
-    date: `${project.year}-01-01T12:00:00-06:00`,
-    displayDate: project.year,
-    location: project.location,
-    categories,
-    tags: Array.from(new Set([...categories, ...project.tags])),
-    image: project.image,
-    imageLabel: project.imageLabel,
-  };
-});
+const fixedProjects: ProjectItem[] = projects
+  .filter(
+    (project) =>
+      Boolean(project.title.trim() && project.description.trim() && project.image) &&
+      !/visual institucional/i.test(project.imageLabel || ""),
+  )
+  .map((project, index) => {
+    const declaredCategories = project.categories.filter((category): category is ProjectCategory =>
+      projectCategories.includes(category as ProjectCategory),
+    );
+    const categories = declaredCategories.length
+      ? declaredCategories
+      : classifyProjectText([project.title, project.description, ...project.tags].join(" "));
+    return {
+      id: `fixed-${project.year}-${index}`,
+      title: project.title,
+      description: project.description,
+      date: `${project.year}-01-01T12:00:00-06:00`,
+      displayDate: project.year,
+      location: project.location,
+      categories,
+      tags: Array.from(new Set([...categories, ...project.tags])),
+      image: project.image,
+      imageLabel: project.imageLabel,
+    };
+  });
 
 function toProject(post: FacebookPost): ProjectItem {
   const categories = classifyFacebookProject(post);
+  const facebookStory = post.story?.trim() ? post.story : undefined;
+  const facebookMessage = post.message?.trim() ? post.message : undefined;
   return {
     id: `facebook-${post.id}`,
     title: getFacebookProjectTitle(post),
@@ -69,9 +81,17 @@ function toProject(post: FacebookPost): ProjectItem {
     date: post.created_time || "1970-01-01T00:00:00Z",
     location: getFacebookProjectLocation(post),
     categories,
-    tags: [...getFacebookProjectTags(post), "Facebook"],
+    tags: getFacebookProjectTags(post),
     facebookPost: post,
+    facebookStory,
+    facebookMessage,
   };
+}
+
+function isPresentableFacebookProject(post: FacebookPost) {
+  const hasOriginalText = Boolean(post.message?.trim() || post.story?.trim());
+  const hasMedia = Boolean(getVideoSource(post) || getPostImages(post).length);
+  return hasOriginalText && hasMedia && isFacebookProject(post);
 }
 
 export function ProjectGallery() {
@@ -115,7 +135,7 @@ export function ProjectGallery() {
         after = nextAfter;
       }
 
-      setFacebookProjects(Array.from(collected.values()).filter(isFacebookProject).map(toProject));
+      setFacebookProjects(Array.from(collected.values()).filter(isPresentableFacebookProject).map(toProject));
     } catch (loadError) {
       if ((loadError as Error).name !== "AbortError") {
         setError(loadError instanceof Error ? loadError.message : "No se pudieron cargar los proyectos.");
@@ -162,7 +182,7 @@ export function ProjectGallery() {
           ))}
         </div>
         <div className="project-count">
-          <span>{loading ? "Actualizando portafolio..." : `${visibleProjects.length} proyectos`}</span>
+          <span>{loading ? "Cargando proyectos..." : `${visibleProjects.length} proyectos`}</span>
           <button type="button" onClick={() => void loadProjects()} disabled={loading} title="Actualizar proyectos">
             <RefreshCw size={18} className={loading ? "spin" : ""} />
             <span className="sr-only">Actualizar proyectos</span>
@@ -171,9 +191,7 @@ export function ProjectGallery() {
       </div>
 
       {error ? (
-        <p className="status-message">
-          Los proyectos fijos siguen disponibles. No fue posible actualizar Facebook en este momento.
-        </p>
+        <p className="status-message">No pudimos cargar proyectos recientes. Puedes seguir explorando los casos disponibles.</p>
       ) : null}
 
       {visibleProjects.length ? (
@@ -196,7 +214,14 @@ export function ProjectGallery() {
                   </span>
                 </div>
                 <h2>{project.title}</h2>
-                <p>{project.description}</p>
+                {project.facebookPost ? (
+                  <div className="project-source-copy">
+                    {project.facebookStory ? <p>{project.facebookStory}</p> : null}
+                    {project.facebookMessage ? <p>{project.facebookMessage}</p> : null}
+                  </div>
+                ) : (
+                  <p>{project.description}</p>
+                )}
                 <div className="tag-list">
                   {project.tags.map((tag) => (
                     <span key={tag}>{tag}</span>

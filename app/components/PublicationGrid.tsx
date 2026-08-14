@@ -96,7 +96,7 @@ export function PublicationGrid() {
   return (
     <section className="publications-panel" aria-live="polite">
       <div className="publication-toolbar">
-        <span>{posts.length ? `${posts.length} publicaciones cargadas` : "facebook.com/IRPmex"}</span>
+        <span>{posts.length ? `${posts.length} publicaciones` : "Publicaciones recientes"}</span>
         <button type="button" className="secondary-action" onClick={() => void loadPosts()} disabled={loading}>
           <RefreshCw size={16} className={loading ? "spin" : ""} /> Actualizar
         </button>
@@ -109,7 +109,9 @@ export function PublicationGrid() {
           ))}
         </div>
       ) : null}
-      {error && !posts.length ? <p className="status-message">{error}</p> : null}
+      {error && !posts.length ? (
+        <p className="status-message">No pudimos mostrar las publicaciones en este momento. Intenta de nuevo.</p>
+      ) : null}
       {posts.length ? (
         <div className="post-grid">
           {posts.map((post, index) => (
@@ -117,7 +119,9 @@ export function PublicationGrid() {
           ))}
         </div>
       ) : null}
-      {error && posts.length ? <p className="status-message">{error}</p> : null}
+      {error && posts.length ? (
+        <p className="status-message">No pudimos cargar más publicaciones. Puedes seguir explorando las disponibles.</p>
+      ) : null}
       <div ref={sentinelRef} className="scroll-sentinel" aria-hidden="true" />
       {loadingMore ? <p className="status-message">Cargando más publicaciones...</p> : null}
     </section>
@@ -128,7 +132,10 @@ function PostCard({ post, eager }: { post: FacebookPost; eager?: boolean }) {
   const label = getFacebookProjectTitle(post);
   const summary = getFacebookProjectDescription(post);
   const location = getFacebookProjectLocation(post);
-  const tags = Array.from(new Set([...getFacebookProjectTags(post), "Facebook"]));
+  const tags = getFacebookProjectTags(post);
+  const story = post.story?.trim() ? post.story : undefined;
+  const message = post.message?.trim() ? post.message : undefined;
+  const hasOriginalText = Boolean(story || message);
 
   return (
     <article className="post-card">
@@ -143,7 +150,14 @@ function PostCard({ post, eager }: { post: FacebookPost; eager?: boolean }) {
             <MapPin size={14} /> {location}
           </span>
         ) : null}
-        <p>{summary}</p>
+        {hasOriginalText ? (
+          <div className="post-copy">
+            {story ? <div>{story}</div> : null}
+            {message ? <div>{message}</div> : null}
+          </div>
+        ) : (
+          <p>{summary}</p>
+        )}
         <div className="tag-list post-tags">
           {tags.map((tag) => (
             <span key={tag}>{tag}</span>

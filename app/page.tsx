@@ -50,8 +50,11 @@ export default function Home() {
               <figcaption>Captura aérea · San Blas</figcaption>
             </figure>
             <figure className="technology-image-detail">
-              <img src={images.topographyHero} alt="DJI Matrice 400, Zenmuse L3 y control GNSS RTK" />
-              <figcaption>Tecnología de captura y control</figcaption>
+              <img
+                src={images.aerialCoast}
+                alt="Captura aérea de costa, vegetación y escurrimientos realizada con Zenmuse L3"
+              />
+              <figcaption>Captura RGB · Zenmuse L3</figcaption>
             </figure>
           </div>
         </div>

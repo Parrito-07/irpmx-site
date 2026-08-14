@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ShieldCheck } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { getPostImages, getVideoSource, type FacebookPost } from "../lib/facebook";
 import { getHorizontalSwipeDirection } from "../lib/gesture";
@@ -132,6 +132,8 @@ export function FacebookMedia({ post, label, eager = false }: FacebookMediaProps
     }, 0);
   }
 
+  if (!video && !images.length) return null;
+
   return (
     <div
       ref={mediaRef}
@@ -169,6 +171,7 @@ export function FacebookMedia({ post, label, eager = false }: FacebookMediaProps
           poster={images[0]}
           muted
           autoPlay
+          controls
           loop
           playsInline
           preload="metadata"
@@ -186,13 +189,7 @@ export function FacebookMedia({ post, label, eager = false }: FacebookMediaProps
             draggable={false}
           />
         ))
-      ) : (
-        <div className="post-media-empty">
-          <ShieldCheck size={30} aria-hidden="true" />
-          <strong>Ficha pública protegida</strong>
-          <span>Medio pendiente de revisión</span>
-        </div>
-      )}
+      ) : null}
 
       {!video && images.length > 1 ? (
         <>
