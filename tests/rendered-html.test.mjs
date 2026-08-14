@@ -107,6 +107,8 @@ test("preserves the migrated content baseline across every public page", async (
       [
         /Ingeniería aplicada en campo y gabinete/i,
         /modelos, planos y decisiones técnicas/i,
+        /Paraíso 2 · Seguimiento topográfico con LiDAR/i,
+        /Modelo digital de elevación generado a partir de captura con Zenmuse L3/i,
         /Levantamiento LiDAR en vegetación densa/i,
       ],
     ],
@@ -173,6 +175,7 @@ test("uses the official IRP logos, service icons, and palette", async () => {
     "../public/assets/irp/topography-dji-hero.webp",
     "../public/assets/irp/topography-l3-field.webp",
     "../public/assets/irp/aerial-coast-estuary.webp",
+    "../public/assets/irp/paraiso2-lidar-dem.webp",
     "../public/assets/irp/airo-assets-images-pages-services-structural-hero.jpg",
   ];
 

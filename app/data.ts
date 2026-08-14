@@ -20,6 +20,7 @@ export const images = {
   teamTopography: "/assets/irp/airo-assets-images-pages-about-team-topography.jpg",
   teamNoelia: "/assets/irp/airo-assets-images-pages-about-team-noelia-ghyslem.jpg",
   projectSanBlas: "/assets/irp/topography-l3-field.webp",
+  projectParaiso2: "/assets/irp/paraiso2-lidar-dem.webp",
 } as const;
 
 export const navItems = [
@@ -263,6 +264,17 @@ export const processSteps = [
 ] as const;
 
 export const projects = [
+  {
+    year: "2026",
+    title: "Paraíso 2 · Seguimiento topográfico con LiDAR",
+    location: "Bahía de Banderas, Nayarit",
+    image: images.projectParaiso2,
+    imageLabel: "Modelo digital de elevación",
+    categories: ["Topografía"],
+    tags: ["Zenmuse L3", "DJI Terra", "LiDAR", "Modelo digital de elevación"],
+    description:
+      "Modelo digital de elevación generado a partir de captura con Zenmuse L3 para representar el terreno y apoyar el control geométrico de terracerías en campo y gabinete.",
+  },
   {
     year: "2026",
     title: "Levantamiento LiDAR en vegetación densa",
