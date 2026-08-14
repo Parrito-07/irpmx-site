@@ -34,24 +34,29 @@ type ProjectItem = {
   categories: ProjectCategory[];
   tags: string[];
   image?: string;
+  imageLabel?: string;
+  displayDate?: string;
   facebookPost?: FacebookPost;
 };
 
-const fixedProjectDates = ["2026-01-01T12:00:00-06:00", "2024-01-01T12:00:00-06:00", "2023-01-01T12:00:00-06:00"];
-
 const fixedProjects: ProjectItem[] = projects.map((project, index) => {
-  const categories = classifyProjectText(
-    [project.title, project.description, ...project.categories, ...project.tags].join(" "),
+  const declaredCategories = project.categories.filter((category): category is ProjectCategory =>
+    projectCategories.includes(category as ProjectCategory),
   );
+  const categories = declaredCategories.length
+    ? declaredCategories
+    : classifyProjectText([project.title, project.description, ...project.tags].join(" "));
   return {
     id: `fixed-${project.year}-${index}`,
     title: project.title,
     description: project.description,
-    date: fixedProjectDates[index] || `${project.year}-01-01T12:00:00-06:00`,
+    date: `${project.year}-01-01T12:00:00-06:00`,
+    displayDate: project.year,
     location: project.location,
     categories,
     tags: Array.from(new Set([...categories, ...project.tags])),
     image: project.image,
+    imageLabel: project.imageLabel,
   };
 });
 
@@ -92,18 +97,15 @@ export function ProjectGallery() {
         });
         const payload = (await response.json()) as FacebookResponse;
         if (!response.ok || payload.error) throw new Error(payload.error || "No se pudieron cargar los proyectos.");
-        let newPostCount = 0;
         for (const post of payload.posts ?? []) {
           if (collected.has(post.id)) continue;
           collected.set(post.id, post);
-          newPostCount += 1;
         }
 
         const nextAfter = payload.paging?.after;
         if (
           !payload.paging?.hasNext ||
           !nextAfter ||
-          newPostCount === 0 ||
           nextAfter === after ||
           seenCursors.has(nextAfter)
         ) {
@@ -133,7 +135,7 @@ export function ProjectGallery() {
   }, [loadProjects]);
 
   const allProjects = useMemo(
-    () => [...fixedProjects, ...facebookProjects].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
+    () => [...fixedProjects, ...[...facebookProjects].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))],
     [facebookProjects],
   );
   const visibleProjects = useMemo(
@@ -183,11 +185,12 @@ export function ProjectGallery() {
               ) : (
                 <div className="project-media">
                   <img src={project.image} alt={project.title} loading={index < 3 ? "eager" : "lazy"} />
+                  {project.imageLabel ? <span className="project-media-label">{project.imageLabel}</span> : null}
                 </div>
               )}
               <div className="project-card-body">
                 <div className="project-meta">
-                  <time dateTime={project.date}>{dateFormatter.format(new Date(project.date))}</time>
+                  <time dateTime={project.date}>{project.displayDate || dateFormatter.format(new Date(project.date))}</time>
                   <span>
                     <MapPin size={14} /> {project.location}
                   </span>

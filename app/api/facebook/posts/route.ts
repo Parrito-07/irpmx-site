@@ -1,3 +1,5 @@
+import { sanitizeFacebookPost } from "./privacy";
+
 export const dynamic = "force-dynamic";
 
 type GraphAttachment = {
@@ -98,7 +100,13 @@ async function proxyFallbackPosts(request: Request, fallbackUrl: string, numeric
     {
       posts: (payload.posts ?? [])
         .filter((post) => Boolean(post.message?.trim() || post.story?.trim()))
-        .map((post) => ({ ...post, facebook_url: normalizeFacebookUrl(post, numericPageId) })),
+        .flatMap((post) => {
+          const publicPost = sanitizeFacebookPost({
+            ...post,
+            facebook_url: normalizeFacebookUrl(post, numericPageId),
+          });
+          return publicPost ? [publicPost] : [];
+        }),
       paging: payload.paging,
     },
     { headers: { "Cache-Control": "s-maxage=300, stale-while-revalidate=600" } },
@@ -173,10 +181,13 @@ export async function GET(request: Request) {
     {
       posts: (payload.data ?? [])
         .filter((post) => Boolean(post.message?.trim() || post.story?.trim()))
-        .map((post) => ({
-          ...post,
-          facebook_url: normalizeFacebookUrl(post, numericPageId),
-        })),
+        .flatMap((post) => {
+          const publicPost = sanitizeFacebookPost({
+            ...post,
+            facebook_url: normalizeFacebookUrl(post, numericPageId),
+          });
+          return publicPost ? [publicPost] : [];
+        }),
       paging: {
         after: payload.paging?.cursors?.after,
         hasNext: Boolean(payload.paging?.next && payload.paging?.cursors?.after),

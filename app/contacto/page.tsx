@@ -16,7 +16,7 @@ const faqs = [
   ],
   [
     "¿Dónde se encuentra IRP?",
-    "Nuestra base está en Ixtapa, Puerto Vallarta, Jalisco. La ubicación del proyecto se revisa como parte del alcance.",
+    "Nuestra base está en Puerto Vallarta, Jalisco. La ubicación del proyecto se revisa de forma privada como parte del alcance.",
   ],
   [
     "¿Qué disciplinas pueden integrar?",
@@ -55,8 +55,6 @@ export default function ContactoPage() {
               <p>
                 <MapPin size={18} />
                 <span>
-                  Ixtapa 48280
-                  <br />
                   Puerto Vallarta, Jalisco, México
                 </span>
               </p>
@@ -91,11 +89,11 @@ export default function ContactoPage() {
             </div>
             <div className="map-panel">
               <div>
-                <h3>Av. Real Ixtapa</h3>
+                <h3>Puerto Vallarta</h3>
                 <p>Puerto Vallarta, Jalisco</p>
                 <a
                   className="primary-action"
-                  href="https://www.google.com/maps/search/?api=1&query=Ixtapa%2048280%20Puerto%20Vallarta%20Jalisco"
+                  href="https://www.google.com/maps/search/?api=1&query=Puerto%20Vallarta%20Jalisco"
                   target="_blank"
                   rel="noopener noreferrer"
                 >

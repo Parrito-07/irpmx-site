@@ -24,6 +24,12 @@ export type FacebookPost = {
   attachments?: {
     data?: FacebookAttachment[];
   };
+  public_title?: string;
+  public_summary?: string;
+  public_location?: string;
+  project_categories?: ProjectCategory[];
+  public_tags?: string[];
+  is_project?: boolean;
 };
 
 export type FacebookResponse = {
@@ -120,6 +126,7 @@ const projectEvidencePatterns = [
 ];
 
 export function isFacebookProject(post: FacebookPost) {
+  if (typeof post.is_project === "boolean") return post.is_project;
   const message = normalizedText(post.message || post.story);
   if (!message || excludedProjectPatterns.some((pattern) => pattern.test(message))) return false;
   return projectEvidencePatterns.some((pattern) => pattern.test(message));
@@ -166,58 +173,144 @@ export function classifyProjectText(value = ""): ProjectCategory[] {
 }
 
 export function classifyFacebookProject(post: FacebookPost): ProjectCategory[] {
+  if (post.project_categories) {
+    return post.project_categories.filter((category): category is ProjectCategory =>
+      projectCategories.includes(category),
+    );
+  }
   return classifyProjectText(post.message || post.story);
 }
 
 export function getFacebookEquipmentTags(post: FacebookPost): FacebookEquipmentTag[] {
+  if (post.public_tags) {
+    return post.public_tags.filter((tag): tag is FacebookEquipmentTag =>
+      equipmentTagPatterns.some(([equipment]) => equipment === tag),
+    );
+  }
   const message = normalizedText(post.message || post.story);
   if (!message) return [];
   return equipmentTagPatterns.filter(([, pattern]) => pattern.test(message)).map(([tag]) => tag);
 }
 
 export function getFacebookProjectTags(post: FacebookPost): string[] {
+  if (post.public_tags) return post.public_tags;
   return Array.from(new Set([...classifyFacebookProject(post), ...getFacebookEquipmentTags(post)]));
 }
 
 export function getFacebookProjectLocation(post: FacebookPost) {
+  if (post.public_location) return post.public_location;
   const message = normalizedText(post.message || post.story);
   const locations: Array<[RegExp, string]> = [
     [/san blas/, "San Blas, Nayarit"],
-    [/paraiso 2|bahia de banderas/, "Bahía de Banderas, Nayarit"],
+    [/bahia de banderas/, "Bahía de Banderas, Nayarit"],
     [/puerto vallarta/, "Puerto Vallarta, Jalisco"],
-    [/rio mololoa/, "Río Mololoa, Nayarit"],
-    [/parroquia de compostela|compostela/, "Compostela, Nayarit"],
-    [/xalisco|arroyo .?el indio/, "Xalisco, Nayarit"],
-    [/sangangu?ey|tepic/, "Tepic, Nayarit"],
+    [/compostela/, "Compostela, Nayarit"],
+    [/xalisco/, "Xalisco, Nayarit"],
+    [/tepic/, "Tepic, Nayarit"],
     [/nayarit/, "Nayarit"],
     [/jalisco/, "Jalisco"],
+    [/sonora/, "Sonora"],
   ];
   return locations.find(([pattern]) => pattern.test(message))?.[1] || "Ubicación no publicada";
 }
 
-function cleanLine(value: string) {
-  return value
-    .replace(/^[\s\p{P}\p{S}]+/u, "")
-    .replace(/\s+/g, " ")
-    .trim();
+type PublicActivity = {
+  title: string;
+  summary: string;
+};
+
+function getPublicActivity(post: FacebookPost): PublicActivity {
+  const message = normalizedText(post.message || post.story);
+  const categories = classifyFacebookProject(post);
+
+  if (/calculo de volumen(?:es)?|corte|relleno|terraplen/.test(message)) {
+    return {
+      title: "Control de volúmenes",
+      summary:
+        "Comparación técnica de superficies para documentar movimientos de tierra y apoyar el control del proyecto.",
+    };
+  }
+  if (/replanteo/.test(message)) {
+    return {
+      title: "Replanteo y control topográfico",
+      summary:
+        "Control de puntos, ejes y niveles para apoyar la ejecución y la verificación geométrica en campo.",
+    };
+  }
+  if (/lidar|nube de puntos|ortomosaico|modelo digital|fotogram/.test(message)) {
+    return {
+      title: "Levantamiento LiDAR",
+      summary:
+        "Captura y procesamiento geoespacial para generar información del terreno útil para planeación, diseño y control.",
+    };
+  }
+  if (/levantamiento topograf|topograf|geodes|\brtk\b|\bgnss\b/.test(message)) {
+    return {
+      title: "Levantamiento topográfico",
+      summary:
+        "Captura y control geoespacial para producir información topográfica trazable conforme al alcance del encargo.",
+    };
+  }
+  if (categories.includes("Hidrología")) {
+    return {
+      title: "Estudio hidrológico",
+      summary:
+        "Análisis hidrológico e hidráulico para apoyar decisiones de planeación, drenaje y protección del proyecto.",
+    };
+  }
+  if (categories.includes("Estructural")) {
+    return {
+      title: "Ingeniería estructural",
+      summary:
+        "Análisis y desarrollo técnico de elementos estructurales conforme al alcance y la etapa del encargo.",
+    };
+  }
+  if (categories.includes("Arquitectura")) {
+    return {
+      title: "Coordinación arquitectónica",
+      summary:
+        "Desarrollo y coordinación de información arquitectónica para apoyar la documentación y ejecución del proyecto.",
+    };
+  }
+  if (/inicio de obra|visita de obra|en obra|colando|colado|cimbrando/.test(message)) {
+    return {
+      title: "Seguimiento de obra",
+      summary: "Registro y seguimiento técnico de actividades de obra conforme a la etapa observada.",
+    };
+  }
+  if (/certificacion|curso|capacitacion/.test(message)) {
+    return {
+      title: "Actualización profesional",
+      summary: "Actividad de formación y actualización técnica del equipo de IRP.",
+    };
+  }
+  if (/geoide|tecnologia|ingenieria|arquitectura|hidrologia|topografia/.test(message)) {
+    return {
+      title: "Divulgación técnica",
+      summary: "Contenido técnico compartido por IRP para explicar herramientas, procesos y criterios de trabajo.",
+    };
+  }
+  return {
+    title: "Actividad de IRP",
+    summary: "Actualización de actividad técnica publicada por IRP.",
+  };
+}
+
+function publicLocationLabel(location: string) {
+  if (location === "Ubicación no publicada") return "";
+  return location.split(",")[0]?.trim() || "";
 }
 
 export function getFacebookProjectTitle(post: FacebookPost) {
-  const lines = (post.message || post.story || "Proyecto IRP")
-    .split(/\r?\n/)
-    .map(cleanLine)
-    .filter(Boolean);
-  const title = lines[0] || "Proyecto IRP";
-  return title.length > 92 ? `${title.slice(0, 89).trim()}...` : title;
+  if (post.public_title) return post.public_title;
+  const message = normalizedText(post.message || post.story);
+  const activity = getPublicActivity(post);
+  if (/paraiso 2/.test(message)) return `Paraíso 2 · ${activity.title}`;
+  const location = publicLocationLabel(getFacebookProjectLocation(post));
+  return location ? `${activity.title} · ${location}` : activity.title;
 }
 
 export function getFacebookProjectDescription(post: FacebookPost) {
-  const message = (post.message || post.story || "Proyecto desarrollado por IRP.")
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith("#"))
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return message.length > 310 ? `${message.slice(0, 307).trim()}...` : message;
+  if (post.public_summary) return post.public_summary;
+  return getPublicActivity(post).summary;
 }

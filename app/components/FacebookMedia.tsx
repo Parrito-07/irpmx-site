@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { getPostImages, getVideoSource, type FacebookPost } from "../lib/facebook";
 import { getHorizontalSwipeDirection } from "../lib/gesture";
@@ -187,7 +187,11 @@ export function FacebookMedia({ post, label, eager = false }: FacebookMediaProps
           />
         ))
       ) : (
-        <div className="post-media-empty">IRP</div>
+        <div className="post-media-empty">
+          <ShieldCheck size={30} aria-hidden="true" />
+          <strong>Ficha pública protegida</strong>
+          <span>Medio pendiente de revisión</span>
+        </div>
       )}
 
       {!video && images.length > 1 ? (

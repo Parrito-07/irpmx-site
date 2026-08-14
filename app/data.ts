@@ -3,7 +3,6 @@ export const images = {
   whiteLogo: "/assets/irp-brand/logos/logo-white.png",
   topographyHero: "/assets/irp/topography-dji-hero.webp",
   topographyField: "/assets/irp/topography-l3-field.webp",
-  topographyDsm: "/assets/irp/topography-l3-dsm.webp",
   structuralHero: "/assets/irp/airo-assets-images-pages-services-structural-hero.jpg",
   architectureHero: "/assets/irp/airo-assets-images-pages-services-architecture-hero.jpg",
   hydrologyHero: "/assets/irp/airo-assets-images-pages-services-hydrology-hero.jpg",
@@ -19,9 +18,8 @@ export const images = {
   teamStructural: "/assets/irp/airo-assets-images-pages-about-team-structural.jpg",
   teamTopography: "/assets/irp/airo-assets-images-pages-about-team-topography.jpg",
   teamNoelia: "/assets/irp/airo-assets-images-pages-about-team-noelia-ghyslem.jpg",
-  projectParaiso: "/assets/irp/airo-assets-images-pages-projects-fraccionamiento-paraiso-2.jpg",
-  projectYaqui: "/assets/irp/airo-assets-images-pages-projects-conavi-zona-yaqui.jpg",
-  projectBahia: "/assets/irp/airo-assets-images-pages-projects-conavi-bahia-banderas.jpg",
+  projectParaiso: "/assets/irp/topography-dji-hero.webp",
+  projectSanBlas: "/assets/irp/topography-l3-field.webp",
 } as const;
 
 export const navItems = [
@@ -33,10 +31,10 @@ export const navItems = [
 ];
 
 export const stats = [
-  { value: "4", label: "Disciplinas técnicas" },
-  { value: "218", label: "Imágenes RGB con RTK fijo · Singayta" },
-  { value: "408 M", label: "Puntos LiDAR · Singayta" },
-  { value: "3", label: "Sistemas DJI integrados" },
+  { value: "3", label: "Casos técnicos curados" },
+  { value: "2", label: "Municipios publicados" },
+  { value: "4", label: "Disciplinas coordinadas" },
+  { value: "2023", label: "Inicio de operaciones" },
 ];
 
 export const aboutStats = [
@@ -274,43 +272,36 @@ export const processSteps = [
 export const projects = [
   {
     year: "2026",
-    title: "Supervisión de Obra - Fraccionamiento Paraíso 2",
+    title: "Paraíso 2 · Control topográfico",
     location: "Bahía de Banderas, Nayarit",
     image: images.projectParaiso,
-    categories: ["Residencial", "Estructural"],
-    tags: ["Ingeniería Estructural", "Arquitectura", "Supervisión"],
+    imageLabel: "Tecnología empleada",
+    categories: ["Topografía"],
+    tags: ["LiDAR", "GNSS RTK", "Civil 3D", "Control de obra"],
     description:
-      "Seguimiento técnico y registro de obra para el desarrollo habitacional Fraccionamiento Paraíso 2.",
-  },
-  {
-    year: "2024",
-    title: "Programa de Vivienda - Zona Yaqui",
-    location: "Zona Yaqui, Sonora",
-    image: images.projectYaqui,
-    categories: ["Residencial"],
-    tags: ["Vivienda", "Arquitectura", "Gestión"],
-    description:
-      "Participación técnica en un programa de vivienda para comunidades de la Zona Yaqui, Sonora.",
-  },
-  {
-    year: "2023",
-    title: "Programa de Mejora Urbana - Bahía de Banderas",
-    location: "Bahía de Banderas, Nayarit",
-    image: images.projectBahia,
-    categories: ["Residencial"],
-    tags: ["Vivienda", "Mejora urbana", "Construcción"],
-    description:
-      "Intervenciones de vivienda dentro de un programa de mejora urbana en Bahía de Banderas, Nayarit.",
+      "Seguimiento topográfico de terracerías mediante campañas LiDAR, control GNSS RTK y modelado de superficies para comparar avances, revisar niveles y preparar perfiles, secciones y volúmenes.",
   },
   {
     year: "2026",
-    title: "Levantamiento LiDAR - Singayta",
-    location: "Singayta, San Blas, Nayarit",
-    image: images.topographyDsm,
+    title: "Levantamiento LiDAR en vegetación densa",
+    location: "San Blas, Nayarit",
+    image: images.projectSanBlas,
+    imageLabel: "Captura aérea anonimizada",
     categories: ["Topografía"],
-    tags: ["DJI Matrice 400", "Zenmuse L3", "Estación Multifuncional DJI D-RTK 3"],
+    tags: ["DJI Matrice 400", "Zenmuse L3", "GNSS RTK", "LiDAR"],
     description:
-      "Caso documentado de captura aérea, control RTK y procesamiento LiDAR para generar nube de puntos, ortomosaico y modelos digitales del terreno.",
+      "Captura aérea con DJI Matrice 400 y Zenmuse L3, apoyada con control GNSS RTK, para generar nubes de puntos, modelos de superficie y curvas de nivel.",
+  },
+  {
+    year: "2026",
+    title: "Diseño estructural para vivienda de cuatro niveles",
+    location: "Bahía de Banderas, Nayarit",
+    image: images.structuralHero,
+    imageLabel: "Visual institucional de referencia",
+    categories: ["Estructural"],
+    tags: ["Análisis estructural", "Cimentación", "Planos ejecutivos"],
+    description:
+      "Diseño y documentación estructural para una vivienda residencial de cuatro niveles, con análisis de cargas, criterios de cimentación y planos ejecutivos.",
   },
 ];
 
@@ -327,7 +318,7 @@ export const values = [
 export const timeline = [
   ["2023", "Inicio de operaciones", "IRP establece su base de trabajo en Puerto Vallarta, Jalisco."],
   ["Actualidad", "Práctica multidisciplinaria", "Coordinación de topografía, estructura, arquitectura e hidrología."],
-  ["Singayta", "Caso LiDAR", "Captura con DJI Matrice 400, Zenmuse L3 y control con Estación Multifuncional DJI D-RTK 3."],
+  ["San Blas", "Caso LiDAR", "Captura con DJI Matrice 400, Zenmuse L3 y control GNSS RTK."],
 ] as const;
 
 export const team = [

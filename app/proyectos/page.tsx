@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { ProjectGallery } from "../components/ProjectGallery";
 import { SiteShell } from "../components/SiteShell";
 import { stats } from "../data";
@@ -18,6 +18,13 @@ export default function ProyectosPage() {
           <span className="eyebrow">Portafolio</span>
           <h1>Proyectos y casos técnicos</h1>
           <p>Una selección de trabajos de campo, análisis, diseño y supervisión desarrollados por IRP.</p>
+          <div className="project-confidentiality">
+            <ShieldCheck size={20} aria-hidden="true" />
+            <p>
+              Las fichas muestran como máximo municipio y estado. Se omiten cliente, domicilio, coordenadas y nombre
+              del desarrollo; Paraíso 2 es la única excepción autorizada.
+            </p>
+          </div>
         </div>
       </section>
 

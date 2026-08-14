@@ -8,6 +8,7 @@ import {
   getFacebookProjectLocation,
   isFacebookProject,
 } from "../app/lib/facebook.ts";
+import { isFacebookPostSafeToRepublish, sanitizeFacebookPost } from "../app/api/facebook/posts/privacy.ts";
 import { getHorizontalSwipeDirection } from "../app/lib/gesture.ts";
 
 async function loadWorker() {
@@ -102,9 +103,10 @@ test("preserves the migrated content baseline across every public page", async (
       "/proyectos",
       [
         /Proyectos y casos técnicos/i,
-        /Fraccionamiento Paraíso 2/i,
-        /Programa de Vivienda - Zona Yaqui/i,
-        /Levantamiento LiDAR - Singayta/i,
+        /Paraíso 2 · Control topográfico/i,
+        /Levantamiento LiDAR en vegetación densa/i,
+        /Diseño estructural para vivienda de cuatro niveles/i,
+        /municipio y estado/i,
       ],
     ],
     [
@@ -162,7 +164,7 @@ test("uses the official IRP logos, service icons, and palette", async () => {
     "../public/assets/irp-brand/icons/hidrologia-primary.png",
     "../public/assets/irp/topography-dji-hero.webp",
     "../public/assets/irp/topography-l3-field.webp",
-    "../public/assets/irp/topography-l3-dsm.webp",
+    "../public/assets/irp/airo-assets-images-pages-services-structural-hero.jpg",
   ];
 
   for (const file of brandFiles) {
@@ -232,7 +234,9 @@ test("facebook API proxies the fallback feed when token is absent", async () => 
 
     assert.equal(response.status, 200);
     const payload = await response.json();
-    assert.equal(payload.posts[0].message, "Publicación de prueba");
+    assert.equal(payload.posts[0].message, undefined);
+    assert.equal(payload.posts[0].public_title, "Actividad de IRP");
+    assert.equal(payload.posts[0].public_summary, "Actualización de actividad técnica publicada por IRP.");
     assert.equal(
       payload.posts[0].facebook_url,
       "https://www.facebook.com/story.php?story_fbid=123&id=110943617435293",
@@ -301,7 +305,7 @@ test("classifies only concrete Facebook work as projects", () => {
     message:
       "En el municipio de San Blas, Nayarit, realizamos un levantamiento topográfico integral para un futuro panteón ejidal.",
   };
-  const elTigre = { id: "page_2", message: "Análisis estructural El Tigre." };
+  const structural = { id: "page_2", message: "Análisis estructural de elementos de concreto." };
   const commercial = {
     id: "page_3",
     message: "Geometría de estructura metálica para locales comerciales en Puerto Vallarta.",
@@ -323,8 +327,8 @@ test("classifies only concrete Facebook work as projects", () => {
   assert.equal(isFacebookProject(sanBlas), true);
   assert.deepEqual(classifyFacebookProject(sanBlas), ["Topografía"]);
   assert.equal(getFacebookProjectLocation(sanBlas), "San Blas, Nayarit");
-  assert.equal(isFacebookProject(elTigre), true);
-  assert.deepEqual(classifyFacebookProject(elTigre), ["Estructural"]);
+  assert.equal(isFacebookProject(structural), true);
+  assert.deepEqual(classifyFacebookProject(structural), ["Estructural"]);
   assert.deepEqual(classifyFacebookProject(commercial), ["Estructural"]);
   assert.deepEqual(classifyFacebookProject(architecture), ["Arquitectura"]);
   assert.deepEqual(classifyFacebookProject(hydrology), ["Hidrología"]);
@@ -340,6 +344,43 @@ test("classifies only concrete Facebook work as projects", () => {
   assert.equal(getFacebookProjectLocation(unclassified), "Ubicación no publicada");
   assert.equal(isFacebookProject({ id: "page_4", message: "La tecnología es importante para cada proyecto." }), false);
   assert.equal(isFacebookProject({ id: "page_5", message: "El geoide terrestre y la gravedad." }), false);
+});
+
+test("publishes Facebook updates through a municipal privacy filter", () => {
+  const municipalCase = sanitizeFacebookPost({
+    id: "page_10",
+    message: "Levantamiento topográfico LiDAR en Singayta con DJI Matrice 400 y Zenmuse L3.",
+    created_time: "2026-08-13T12:00:00Z",
+    full_picture: "https://example.test/unreviewed.jpg",
+  });
+  assert.ok(municipalCase);
+  assert.equal(municipalCase.message, undefined);
+  assert.equal(municipalCase.story, undefined);
+  assert.equal(municipalCase.full_picture, undefined);
+  assert.equal(municipalCase.public_location, "San Blas, Nayarit");
+  assert.match(municipalCase.public_title, /Levantamiento LiDAR · San Blas/i);
+  assert.doesNotMatch(JSON.stringify(municipalCase), /Singayta/i);
+
+  const permittedProject = sanitizeFacebookPost({
+    id: "page_11",
+    message: "Control topográfico y seguimiento en Paraíso 2.",
+  });
+  assert.ok(permittedProject);
+  assert.equal(permittedProject.public_location, "Bahía de Banderas, Nayarit");
+  assert.match(permittedProject.public_title, /Paraíso 2/i);
+
+  const restrictedProject = { id: "page_12", message: "Levantamiento topográfico para el desarrollo Omni." };
+  assert.equal(isFacebookPostSafeToRepublish(restrictedProject), false);
+  assert.equal(sanitizeFacebookPost(restrictedProject), null);
+});
+
+test("keeps forbidden client and sub-municipal names out of rendered pages", async () => {
+  const forbidden = /Singayta|\bOmni\b|Zona Yaqui|CONAVI|Ixtapa 48280|Av\. Real Ixtapa/i;
+  for (const path of ["/", "/proyectos", "/publicaciones", "/contacto", "/nosotros", "/servicios"]) {
+    const response = await render(path);
+    assert.equal(response.status, 200, `${path} debe responder correctamente`);
+    assert.doesNotMatch(await response.text(), forbidden, `${path} no debe publicar identificadores restringidos`);
+  }
 });
 
 test("creates mobile-safe Facebook links while preserving video links", () => {

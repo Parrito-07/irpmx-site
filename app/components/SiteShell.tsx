@@ -66,11 +66,11 @@ export function SiteShell({ active, darkHeader = false, home = false, children }
             <h3>Contacto</h3>
             <a
               className="footer-contact-row"
-              href="https://www.google.com/maps/search/?api=1&query=Ixtapa%2048280%20Puerto%20Vallarta%20Jalisco"
+              href="https://www.google.com/maps/search/?api=1&query=Puerto%20Vallarta%20Jalisco"
               target="_blank"
               rel="noopener noreferrer"
             >
-              <MapPin size={16} /> Ixtapa 48280, Puerto Vallarta, Jalisco
+              <MapPin size={16} /> Puerto Vallarta, Jalisco
             </a>
             <a className="footer-contact-row" href="tel:+523112435500">
               <Phone size={16} /> (311) 243 5500

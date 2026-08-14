@@ -46,12 +46,12 @@ export default function Home() {
           </div>
           <div className="technology-gallery">
             <figure className="technology-image-primary">
-              <img src={images.topographyField} alt="Captura aérea para el levantamiento LiDAR de Singayta" />
-              <figcaption>Captura de campo · Singayta</figcaption>
+              <img src={images.topographyField} alt="Captura aérea para un levantamiento LiDAR en San Blas" />
+              <figcaption>Captura aérea · San Blas</figcaption>
             </figure>
             <figure className="technology-image-detail">
-              <img src={images.topographyDsm} alt="Modelo digital de superficie del levantamiento de Singayta" />
-              <figcaption>Modelo digital de superficie · Singayta</figcaption>
+              <img src={images.topographyHero} alt="DJI Matrice 400, Zenmuse L3 y control GNSS RTK" />
+              <figcaption>Tecnología de captura y control</figcaption>
             </figure>
           </div>
         </div>

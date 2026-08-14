@@ -1,9 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { ExternalLink, MapPin, RefreshCw } from "lucide-react";
 import { FacebookMedia } from "./FacebookMedia";
-import { getFacebookPostUrl, type FacebookPost, type FacebookResponse } from "../lib/facebook";
+import {
+  getFacebookPostUrl,
+  getFacebookProjectDescription,
+  getFacebookProjectLocation,
+  getFacebookProjectTags,
+  getFacebookProjectTitle,
+  type FacebookPost,
+  type FacebookResponse,
+} from "../lib/facebook";
 
 const dateFormatter = new Intl.DateTimeFormat("es-MX", {
   day: "numeric",
@@ -53,7 +61,6 @@ export function PublicationGrid() {
       const canLoadNext = Boolean(
         payload.paging?.hasNext &&
           nextAfter &&
-          newPosts.length > 0 &&
           nextAfter !== cursor &&
           !seenCursorsRef.current.has(nextAfter),
       );
@@ -118,7 +125,10 @@ export function PublicationGrid() {
 }
 
 function PostCard({ post, eager }: { post: FacebookPost; eager?: boolean }) {
-  const label = post.message?.split(/\r?\n/).find(Boolean) || "Publicación de IRP";
+  const label = getFacebookProjectTitle(post);
+  const summary = getFacebookProjectDescription(post);
+  const location = getFacebookProjectLocation(post);
+  const tags = Array.from(new Set([...getFacebookProjectTags(post), "Facebook"]));
 
   return (
     <article className="post-card">
@@ -127,7 +137,18 @@ function PostCard({ post, eager }: { post: FacebookPost; eager?: boolean }) {
         <time dateTime={post.created_time}>
           {post.created_time ? dateFormatter.format(new Date(post.created_time)) : "Facebook"}
         </time>
-        <p>{post.message || post.story || "Publicación de IRP en Facebook."}</p>
+        <h2>{label}</h2>
+        {location !== "Ubicación no publicada" ? (
+          <span className="post-location">
+            <MapPin size={14} /> {location}
+          </span>
+        ) : null}
+        <p>{summary}</p>
+        <div className="tag-list post-tags">
+          {tags.map((tag) => (
+            <span key={tag}>{tag}</span>
+          ))}
+        </div>
         <a className="post-link" href={getFacebookPostUrl(post)} target="_blank" rel="noopener noreferrer">
           Ver en Facebook <ExternalLink size={15} />
         </a>
