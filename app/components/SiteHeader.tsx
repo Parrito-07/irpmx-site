@@ -7,28 +7,36 @@ import { images, navItems } from "../data";
 type SiteHeaderProps = {
   active?: string;
   overlay?: boolean;
+  home?: boolean;
 };
 
-export function SiteHeader({ active, overlay = false }: SiteHeaderProps) {
+export function SiteHeader({ active, overlay = false, home = false }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     if (!overlay) return;
-    const updateHeader = () => setScrolled(window.scrollY > 28);
+    const updateHeader = () => setScrolled(window.scrollY > (home ? 32 : 28));
     updateHeader();
     window.addEventListener("scroll", updateHeader, { passive: true });
     return () => window.removeEventListener("scroll", updateHeader);
-  }, [overlay]);
+  }, [home, overlay]);
 
-  const useWhiteLogo = overlay && !scrolled;
+  const useWhiteLogo = overlay && !scrolled && !home;
 
   return (
-    <header className={`site-header${overlay ? " site-header-overlay" : ""}${scrolled ? " is-scrolled" : ""}`}>
+    <header
+      className={`site-header${overlay ? " site-header-overlay" : ""}${home ? " site-header-home" : ""}${scrolled ? " is-scrolled" : ""}`}
+    >
       <div className="container header-inner">
         {/* Native navigation avoids a vinext prefetch error on the hosted runtime. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a className="brand-link" href="/" aria-label="IRP inicio">
-          <img src={useWhiteLogo ? images.whiteLogo : images.logo} alt="IRP" className="brand-logo" />
+          <img
+            src={useWhiteLogo ? images.whiteLogo : images.logo}
+            alt="IRP"
+            className="brand-logo"
+            data-home-logo-target={home ? "" : undefined}
+          />
         </a>
         <nav className="desktop-nav" aria-label="Principal">
           {navItems.map((item) => (

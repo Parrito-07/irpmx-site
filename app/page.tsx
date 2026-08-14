@@ -5,7 +5,7 @@ import { images, services } from "./data";
 
 export default function Home() {
   return (
-    <SiteShell>
+    <SiteShell home>
       <HomeHero />
 
       <section className="section">

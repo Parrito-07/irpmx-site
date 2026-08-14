@@ -1,19 +1,26 @@
 import { Building2, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { images } from "../data";
 import { CookieNotice } from "./CookieNotice";
+import { HomeLogoMorph } from "./HomeLogoMorph";
 import { SiteHeader } from "./SiteHeader";
 
 type SiteShellProps = {
   active?: string;
   darkHeader?: boolean;
+  home?: boolean;
   children: React.ReactNode;
 };
 
-export function SiteShell({ active, darkHeader = false, children }: SiteShellProps) {
+export function SiteShell({ active, darkHeader = false, home = false, children }: SiteShellProps) {
+  const overlayHeader = darkHeader || home;
+
   return (
     <div className="site-shell">
-      <SiteHeader active={active} overlay={darkHeader} />
-      <main className={darkHeader ? "overlay-header-main" : undefined}>{children}</main>
+      <SiteHeader active={active} overlay={overlayHeader} home={home} />
+      {home ? <HomeLogoMorph /> : null}
+      <main className={overlayHeader ? `overlay-header-main${home ? " home-header-main" : ""}` : undefined}>
+        {children}
+      </main>
       <footer className="site-footer">
         <div className="container footer-grid">
           <div className="footer-brand">

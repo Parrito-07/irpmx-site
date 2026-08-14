@@ -7,6 +7,7 @@ import {
   getFacebookProjectLocation,
   isFacebookProject,
 } from "../app/lib/facebook.ts";
+import { getHorizontalSwipeDirection } from "../app/lib/gesture.ts";
 
 async function loadWorker() {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -56,9 +57,20 @@ test("server-renders the IRP home page", async () => {
   assert.match(html, /Ingeniería de precisión/i);
   assert.match(html, /Diseñado con precisión/i);
   assert.match(html, /Áreas de especialidad/i);
+  assert.match(html, /home-hero-logo-source/i);
+  assert.match(html, /assets\/irp-brand\/logos\/logo-color\.png/i);
+  assert.match(html, /Controles del carrusel/i);
+  assert.doesNotMatch(html, /<h1[^>]*>\s*IRP\s*<\/h1>/i);
   assert.match(html, /Nuestros servicios/i);
   assert.match(html, /DJI Matrice 400/i);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/i);
+});
+
+test("recognizes intentional horizontal hero swipes without blocking vertical scrolling", () => {
+  assert.equal(getHorizontalSwipeDirection(-92, 14), "next");
+  assert.equal(getHorizontalSwipeDirection(88, -12), "previous");
+  assert.equal(getHorizontalSwipeDirection(30, 3), null);
+  assert.equal(getHorizontalSwipeDirection(62, 74), null);
 });
 
 test("server-renders the publications page shell", async () => {
