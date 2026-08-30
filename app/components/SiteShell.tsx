@@ -82,7 +82,7 @@ export function SiteShell({ active, darkHeader = false, home = false, children }
         </div>
         <div className="container footer-bottom">
           <span>© {new Date().getFullYear()} IRP. Todos los derechos reservados.</span>
-          <span>Rigor técnico · Información clara</span>
+          <span>Diseñado con precisión · Construido con excelencia</span>
         </div>
       </footer>
       <CookieNotice />

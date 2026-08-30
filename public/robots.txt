@@ -1,4 +1,4 @@
 User-agent: *
-Disallow: /
+Allow: /
 
-Sitemap: https://irpmx.parrito7.chatgpt.site/sitemap.xml
+Sitemap: https://irpmx.com/sitemap.xml

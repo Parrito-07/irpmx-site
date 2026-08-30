@@ -616,7 +616,26 @@ test("ships preview SEO, social, and discovery assets", async () => {
   }
 
   const robots = await readFile(new URL("../public/robots.txt", import.meta.url), "utf8");
-  assert.match(robots, /Disallow:\s*\//i);
+  assert.match(robots, /^Allow:\s*\/$/im);
+  assert.doesNotMatch(robots, /^Disallow:\s*\/$/im);
+  assert.match(robots, /^Sitemap:\s*https:\/\/irpmx\.com\/sitemap\.xml$/im);
+
+  const sitemap = await readFile(new URL("../public/sitemap.xml", import.meta.url), "utf8");
+  const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  assert.deepEqual(locations, [
+    "https://irpmx.com/",
+    "https://irpmx.com/servicios",
+    "https://irpmx.com/proyectos",
+    "https://irpmx.com/nosotros",
+    "https://irpmx.com/publicaciones",
+    "https://irpmx.com/contacto",
+    "https://irpmx.com/privacidad",
+    "https://irpmx.com/terminos",
+  ]);
+  assert.doesNotMatch(sitemap, /parrito7\.chatgpt\.site/i);
+
+  const siteConfig = await readFile(new URL("../app/site-config.ts", import.meta.url), "utf8");
+  assert.match(siteConfig, /https:\/\/irpmx\.com/i);
   const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(layout, /localhost:3000/i);
   assert.match(layout, /\/og\.png/i);
