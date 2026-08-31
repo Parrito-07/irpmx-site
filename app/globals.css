@@ -1973,6 +1973,7 @@ textarea {
 
 .post-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
 }
 
 .post-card {
@@ -2182,6 +2183,56 @@ textarea {
 .post-body .post-tags span {
   padding: 7px 9px;
   font-size: 0.76rem;
+}
+
+.post-expandable-content {
+  display: grid;
+  gap: 12px;
+}
+
+.post-expandable-content[hidden] {
+  display: none;
+}
+
+.post-body .post-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.post-expand-toggle {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--secondary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 900;
+}
+
+.post-expand-toggle svg {
+  transition: transform 180ms ease;
+}
+
+.post-expand-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.post-expand-toggle:hover {
+  color: var(--primary);
+}
+
+.post-expand-toggle:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--secondary);
+  outline-offset: 3px;
 }
 
 .post-link {

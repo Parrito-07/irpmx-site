@@ -121,6 +121,23 @@ test("autoplays Facebook videos muted while they are near the viewport", async (
   assert.match(source, /media\.pause\(\)/);
 });
 
+test("keeps publication cards compact until the visitor expands them", async () => {
+  const [source, css] = await Promise.all([
+    readFile(new URL("../app/components/PublicationGrid.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(source, /aria-expanded=\{expanded\}/);
+  assert.match(source, /aria-controls=\{expandableId\}/);
+  assert.match(source, /Ver menos/);
+  assert.match(source, /Ver más/);
+  assert.match(source, /hidden=\{!expanded\}/);
+  assert.match(source, /getPublicationPreview/);
+  assert.match(css, /\.post-expandable-content\[hidden\]\s*\{[\s\S]*?display:\s*none/i);
+  assert.match(css, /\.post-body \.post-preview\s*\{[\s\S]*?-webkit-line-clamp:\s*4/i);
+  assert.match(css, /\.post-grid\s*\{[\s\S]*?align-items:\s*start/i);
+});
+
 test("preserves the migrated content baseline across every public page", async () => {
   const pages = [
     [

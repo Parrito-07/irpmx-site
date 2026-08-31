@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, MapPin, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { ChevronDown, ExternalLink, MapPin, RefreshCw } from "lucide-react";
 import { FacebookMedia } from "./FacebookMedia";
 import {
   getFacebookPostUrl,
@@ -18,6 +18,13 @@ const dateFormatter = new Intl.DateTimeFormat("es-MX", {
   month: "long",
   year: "numeric",
 });
+
+function getPublicationPreview(story: string | undefined, message: string | undefined, summary: string) {
+  const compactText = [story, message].filter(Boolean).join(" ").replace(/\s+/g, " ").trim() || summary;
+  const characters = Array.from(compactText);
+  if (characters.length <= 190) return compactText;
+  return `${characters.slice(0, 187).join("").trimEnd()}…`;
+}
 
 export function PublicationGrid() {
   const [posts, setPosts] = useState<FacebookPost[]>([]);
@@ -144,6 +151,9 @@ function PostCard({ post, eager }: { post: FacebookPost; eager?: boolean }) {
   const story = post.story?.trim() ? post.story : undefined;
   const message = post.message?.trim() ? post.message : undefined;
   const hasOriginalText = Boolean(story || message);
+  const [expanded, setExpanded] = useState(false);
+  const expandableId = useId();
+  const preview = getPublicationPreview(story, message, summary);
 
   return (
     <article className="post-card">
@@ -158,22 +168,35 @@ function PostCard({ post, eager }: { post: FacebookPost; eager?: boolean }) {
             <MapPin size={14} /> {location}
           </span>
         ) : null}
-        {hasOriginalText ? (
-          <div className="post-copy">
-            {story ? <div>{story}</div> : null}
-            {message ? <div>{message}</div> : null}
+        {!expanded ? <p className="post-preview">{preview}</p> : null}
+        <div id={expandableId} className="post-expandable-content" hidden={!expanded}>
+          {hasOriginalText ? (
+            <div className="post-copy">
+              {story ? <div>{story}</div> : null}
+              {message ? <div>{message}</div> : null}
+            </div>
+          ) : (
+            <p>{summary}</p>
+          )}
+          <div className="tag-list post-tags">
+            {tags.map((tag) => (
+              <span key={tag}>{tag}</span>
+            ))}
           </div>
-        ) : (
-          <p>{summary}</p>
-        )}
-        <div className="tag-list post-tags">
-          {tags.map((tag) => (
-            <span key={tag}>{tag}</span>
-          ))}
+          <a className="post-link" href={getFacebookPostUrl(post)} target="_blank" rel="noopener noreferrer">
+            Ver en Facebook <ExternalLink size={15} />
+          </a>
         </div>
-        <a className="post-link" href={getFacebookPostUrl(post)} target="_blank" rel="noopener noreferrer">
-          Ver en Facebook <ExternalLink size={15} />
-        </a>
+        <button
+          type="button"
+          className="post-expand-toggle"
+          aria-expanded={expanded}
+          aria-controls={expandableId}
+          onClick={() => setExpanded((current) => !current)}
+        >
+          {expanded ? "Ver menos" : "Ver más"}
+          <ChevronDown size={17} aria-hidden="true" />
+        </button>
       </div>
     </article>
   );
