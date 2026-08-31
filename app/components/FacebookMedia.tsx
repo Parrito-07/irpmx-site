@@ -15,13 +15,40 @@ export function FacebookMedia({ post, label, eager = false }: FacebookMediaProps
   const images = useMemo(() => getPostImages(post), [post]);
   const video = useMemo(() => getVideoSource(post), [post]);
   const [activeImage, setActiveImage] = useState(0);
+  const [videoVisible, setVideoVisible] = useState(false);
   const [pointerActive, setPointerActive] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const mediaRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const gestureStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const didSwipeRef = useRef(false);
   const dragAnimationFrameRef = useRef(0);
   const pendingDragOffsetRef = useRef(0);
+
+  useEffect(() => {
+    const node = mediaRef.current;
+    if (!node || !video) return;
+
+    const observer = new IntersectionObserver(([entry]) => setVideoVisible(Boolean(entry?.isIntersecting)), {
+      rootMargin: "180px 0px",
+      threshold: 0.05,
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [video]);
+
+  useEffect(() => {
+    const media = videoRef.current;
+    if (!media) return;
+
+    media.defaultMuted = true;
+    media.muted = true;
+    if (videoVisible) {
+      void media.play().catch(() => undefined);
+    } else {
+      media.pause();
+    }
+  }, [videoVisible]);
 
   useEffect(
     () => () => {
@@ -125,9 +152,11 @@ export function FacebookMedia({ post, label, eager = false }: FacebookMediaProps
     >
       {video ? (
         <video
+          ref={videoRef}
           src={video}
           poster={images[0]}
           muted
+          autoPlay
           controls
           loop
           playsInline

@@ -107,6 +107,20 @@ test("server-renders the publications page shell", async () => {
   assert.doesNotMatch(html, /revisión de privacidad|sin nombres de clientes|puede tardar algunos minutos/i);
 });
 
+test("autoplays Facebook videos muted while they are near the viewport", async () => {
+  const source = await readFile(new URL("../app/components/FacebookMedia.tsx", import.meta.url), "utf8");
+  const videoElement = source.match(/<video[\s\S]*?\/>/)?.[0];
+
+  assert.ok(videoElement, "FacebookMedia debe conservar el elemento de video");
+  assert.match(videoElement, /\bautoPlay\b/);
+  assert.match(videoElement, /\bmuted\b/);
+  assert.match(videoElement, /\bloop\b/);
+  assert.match(videoElement, /\bplaysInline\b/);
+  assert.match(source, /IntersectionObserver/);
+  assert.match(source, /media\.play\(\)/);
+  assert.match(source, /media\.pause\(\)/);
+});
+
 test("preserves the migrated content baseline across every public page", async () => {
   const pages = [
     [
