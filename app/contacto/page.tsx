@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { Clock, MapPin, MessageCircle, Phone } from "lucide-react";
 import { ContactForm } from "../components/ContactForm";
 import { SiteShell } from "../components/SiteShell";
+import { createPageMetadata } from "../metadata";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Contacto",
   description: "Comparte con IRP los antecedentes de tu proyecto de topografía, ingeniería, arquitectura o hidrología.",
-  alternates: { canonical: "/contacto" },
-};
+  path: "/contacto",
+});
 
 const faqs = [
   [
@@ -50,7 +50,7 @@ export default function ContactoPage() {
             <ContactForm />
           </div>
           <aside className="contact-panel">
-            <h2>Oficina principal</h2>
+            <h2>Base de operación</h2>
             <div className="contact-list">
               <p>
                 <MapPin size={18} />
@@ -84,20 +84,20 @@ export default function ContactoPage() {
               </a>
             </div>
             <div className="map-heading">
-              <h3>Encuéntranos</h3>
-              <p>Consulta la ubicación de nuestra oficina en Puerto Vallarta.</p>
+              <h3>Cobertura de proyectos</h3>
+              <p>Revisamos la ubicación y la logística de cada proyecto de forma directa y privada.</p>
             </div>
             <div className="map-panel">
               <div>
-                <h3>Puerto Vallarta</h3>
-                <p>Puerto Vallarta, Jalisco</p>
+                <h3>Puerto Vallarta · Proyectos en México</h3>
+                <p>Comparte las coordenadas, un enlace de ubicación o los antecedentes disponibles.</p>
                 <a
                   className="primary-action"
-                  href="https://www.google.com/maps/search/?api=1&query=Puerto%20Vallarta%20Jalisco"
+                  href="https://wa.me/523112435500?text=Hola%20IRP%2C%20quiero%20compartir%20la%20ubicaci%C3%B3n%20de%20un%20proyecto."
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Ver en Google Maps
+                  Compartir ubicación
                 </a>
               </div>
             </div>

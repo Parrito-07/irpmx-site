@@ -15,48 +15,13 @@ export function FacebookMedia({ post, label, eager = false }: FacebookMediaProps
   const images = useMemo(() => getPostImages(post), [post]);
   const video = useMemo(() => getVideoSource(post), [post]);
   const [activeImage, setActiveImage] = useState(0);
-  const [visible, setVisible] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [focusWithin, setFocusWithin] = useState(false);
   const [pointerActive, setPointerActive] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const mediaRef = useRef<HTMLDivElement | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
   const gestureStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const didSwipeRef = useRef(false);
   const dragAnimationFrameRef = useRef(0);
   const pendingDragOffsetRef = useRef(0);
-
-  useEffect(() => {
-    const node = mediaRef.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(Boolean(entry?.isIntersecting)), {
-      rootMargin: "180px 0px",
-      threshold: 0.05,
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const media = videoRef.current;
-    if (!media) return;
-    if (visible) {
-      void media.play().catch(() => undefined);
-    } else {
-      media.pause();
-    }
-  }, [visible]);
-
-  useEffect(() => {
-    if (video || images.length < 2 || !visible || hovered || focusWithin || pointerActive) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduceMotion) return;
-    const timer = window.setInterval(() => {
-      setActiveImage((current) => (current + 1) % images.length);
-    }, 4600);
-    return () => window.clearInterval(timer);
-  }, [focusWithin, hovered, images.length, pointerActive, video, visible]);
 
   useEffect(
     () => () => {
@@ -141,12 +106,6 @@ export function FacebookMedia({ post, label, eager = false }: FacebookMediaProps
       role="group"
       aria-label={`Galería: ${label}`}
       aria-roledescription="carrusel"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => setFocusWithin(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusWithin(false);
-      }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={(event) => endGesture(event)}
@@ -166,11 +125,9 @@ export function FacebookMedia({ post, label, eager = false }: FacebookMediaProps
     >
       {video ? (
         <video
-          ref={videoRef}
           src={video}
           poster={images[0]}
           muted
-          autoPlay
           controls
           loop
           playsInline
@@ -216,7 +173,7 @@ export function FacebookMedia({ post, label, eager = false }: FacebookMediaProps
           >
             <ChevronRight size={20} />
           </button>
-          <div className="carousel-dots" aria-label="Imágenes de la publicación">
+          <div className="carousel-dots" role="group" aria-label="Imágenes de la publicación">
             {images.map((image, index) => (
               <button
                 type="button"

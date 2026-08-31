@@ -10,13 +10,21 @@ export function CookieNotice() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setVisible(window.localStorage.getItem(STORAGE_KEY) !== "accepted");
+      try {
+        setVisible(window.localStorage.getItem(STORAGE_KEY) !== "accepted");
+      } catch {
+        setVisible(true);
+      }
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
 
   function acceptNotice() {
-    window.localStorage.setItem(STORAGE_KEY, "accepted");
+    try {
+      window.localStorage.setItem(STORAGE_KEY, "accepted");
+    } catch {
+      // The notice can still close when browser storage is unavailable.
+    }
     setVisible(false);
   }
 

@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { SiteShell } from "../components/SiteShell";
+import { createPageMetadata } from "../metadata";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Aviso de privacidad",
   description: "Aviso de privacidad de IRP para visitantes y clientes.",
-  alternates: { canonical: "/privacidad" },
-};
+  path: "/privacidad",
+});
 
 export default function PrivacidadPage() {
   return (

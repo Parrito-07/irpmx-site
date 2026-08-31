@@ -49,6 +49,17 @@ async function render(path = "/") {
   );
 }
 
+function getMetaContent(html, attribute, value) {
+  const escapedValue = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const tag = html.match(new RegExp(`<meta\\s+[^>]*${attribute}=["']${escapedValue}["'][^>]*>`, "i"))?.[0];
+  return tag?.match(/content=["']([^"']*)["']/i)?.[1];
+}
+
+function getCanonical(html) {
+  const tag = html.match(/<link\s+[^>]*rel=["']canonical["'][^>]*>/i)?.[0];
+  return tag?.match(/href=["']([^"']*)["']/i)?.[1];
+}
+
 test("server-renders the IRP home page", async () => {
   const response = await render("/");
   assert.equal(response.status, 200);
@@ -57,6 +68,7 @@ test("server-renders the IRP home page", async () => {
   const html = await response.text();
   assert.match(html, /IRP \| Topografía LiDAR, Ingeniería y Arquitectura/i);
   assert.match(html, /Ingeniería de precisión/i);
+  assert.match(html, /Topografía LiDAR e ingeniería para decisiones de proyecto/i);
   assert.match(html, /Diseñado con precisión/i);
   assert.match(html, /Áreas de especialidad/i);
   assert.match(html, /home-hero-logo-source/i);
@@ -64,6 +76,11 @@ test("server-renders the IRP home page", async () => {
   assert.match(html, /Controles del carrusel/i);
   assert.doesNotMatch(html, /<h1[^>]*>\s*IRP\s*<\/h1>/i);
   assert.match(html, /Especialidades coordinadas/i);
+  assert.match(html, /Evidencia de proyecto/i);
+  assert.match(html, /Del levantamiento a un entregable que se puede revisar/i);
+  assert.match(html, /Paraíso 2 · Seguimiento topográfico con LiDAR/i);
+  assert.equal((html.match(/<h1\b/gi) ?? []).length, 1);
+  assert.match(html, /Saltar al contenido/i);
   assert.match(html, /DJI Matrice 400/i);
   assert.match(html, /D-RTK 3/i);
   assert.match(html, /aerial-coast-estuary\.webp/i);
@@ -129,6 +146,8 @@ test("preserves the migrated content baseline across every public page", async (
         /Campos obligatorios/i,
         /Prefieres escribir por WhatsApp/i,
         /Canal directo de contacto/i,
+        /Cobertura de proyectos/i,
+        /Compartir ubicación/i,
         /Preguntas frecuentes/i,
       ],
     ],
@@ -149,6 +168,34 @@ test("preserves the migrated content baseline across every public page", async (
     projectsHtml,
     /máximo municipio|única excepción|Paraíso 2 · Control topográfico|Diseño estructural para vivienda/i,
   );
+});
+
+test("renders route-specific social metadata and structured business data", async () => {
+  const pages = [
+    ["/servicios", "Servicios | IRP"],
+    ["/proyectos", "Proyectos | IRP"],
+    ["/nosotros", "Nosotros | IRP"],
+    ["/publicaciones", "Publicaciones | IRP"],
+    ["/contacto", "Contacto | IRP"],
+    ["/privacidad", "Aviso de privacidad | IRP"],
+    ["/terminos", "Términos y condiciones | IRP"],
+  ];
+
+  for (const [path, socialTitle] of pages) {
+    const response = await render(path);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.equal(getCanonical(html), `https://irpmx.com${path}`);
+    assert.equal(getMetaContent(html, "property", "og:url"), `https://irpmx.com${path}`);
+    assert.equal(getMetaContent(html, "property", "og:title"), socialTitle);
+    assert.equal(getMetaContent(html, "name", "twitter:title"), socialTitle);
+  }
+
+  const homeResponse = await render("/");
+  const homeHtml = await homeResponse.text();
+  assert.match(homeHtml, /"@type":"ProfessionalService"/i);
+  assert.match(homeHtml, /"email":"contacto@irpmx\.com"/i);
+  assert.match(homeHtml, /"addressLocality":"Puerto Vallarta"/i);
 });
 
 test("bundles Lora as the global local font", async () => {

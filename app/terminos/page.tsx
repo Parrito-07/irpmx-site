@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { SiteShell } from "../components/SiteShell";
+import { createPageMetadata } from "../metadata";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Términos y condiciones",
   description: "Términos de uso del sitio web de IRP.",
-  alternates: { canonical: "/terminos" },
-};
+  path: "/terminos",
+});
 
 export default function TerminosPage() {
   return (

@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
 import { ArrowRight, Phone } from "lucide-react";
 import { SiteShell } from "../components/SiteShell";
 import { processSteps, services } from "../data";
+import { createPageMetadata } from "../metadata";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Servicios",
   description:
     "Topografía LiDAR, ingeniería estructural, proyectos arquitectónicos y estudios hidrológicos de IRP.",
-  alternates: { canonical: "/servicios" },
-};
+  path: "/servicios",
+});
 
 export default function ServiciosPage() {
   return (
@@ -42,7 +42,7 @@ export default function ServiciosPage() {
                 </div>
                 <h3>{service.subtitle}</h3>
                 <p>{service.description}</p>
-                <a className="primary-action" href="/contacto">
+                <a className="primary-action" href={`/contacto?servicio=${encodeURIComponent(service.title)}`}>
                   Solicitar cotización <ArrowRight size={18} />
                 </a>
                 <h3>Servicios específicos</h3>

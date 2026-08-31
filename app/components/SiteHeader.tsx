@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu } from "lucide-react";
+import { ArrowRight, Menu } from "lucide-react";
 import { useEffect, useState } from "react";
 import { images, navItems } from "../data";
 
@@ -44,6 +44,7 @@ export function SiteHeader({ active, overlay = false, home = false }: SiteHeader
               key={item.href}
               href={item.href}
               className={active === item.label ? "nav-link active" : "nav-link"}
+              aria-current={active === item.label ? "page" : undefined}
             >
               {item.label}
             </a>
@@ -62,6 +63,9 @@ export function SiteHeader({ active, overlay = false, home = false }: SiteHeader
                 {item.label}
               </a>
             ))}
+            <a className="mobile-quote-link" href="/contacto">
+              Solicitar cotización <ArrowRight size={17} />
+            </a>
           </nav>
         </details>
       </div>

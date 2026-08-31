@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle, Send } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const serviceOptions = [
   "Topografía",
@@ -17,6 +17,15 @@ type FormStatus = "idle" | "sending" | "sent" | "error";
 export function ContactForm() {
   const [status, setStatus] = useState<FormStatus>("idle");
   const [error, setError] = useState("");
+  const [selectedService, setSelectedService] = useState("");
+
+  useEffect(() => {
+    const requestedService = new URLSearchParams(window.location.search).get("servicio")?.trim();
+    const matchedService = serviceOptions.find(
+      (option) => option.toLocaleLowerCase("es-MX") === requestedService?.toLocaleLowerCase("es-MX"),
+    );
+    if (matchedService) setSelectedService(matchedService);
+  }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,6 +44,7 @@ export function ContactForm() {
       const result = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok || !result.ok) throw new Error(result.error || "No se pudo enviar el mensaje.");
       form.reset();
+      setSelectedService("");
       setStatus("sent");
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "No se pudo enviar el mensaje.");
@@ -54,7 +64,7 @@ export function ContactForm() {
       </label>
       <label>
         Teléfono *
-        <input name="phone" required autoComplete="tel" maxLength={60} />
+        <input name="phone" type="tel" required autoComplete="tel" maxLength={60} inputMode="tel" />
       </label>
       <label>
         Empresa
@@ -62,7 +72,12 @@ export function ContactForm() {
       </label>
       <label className="field-wide">
         Servicio de interés *
-        <select name="service" required defaultValue="">
+        <select
+          name="service"
+          required
+          value={selectedService}
+          onChange={(event) => setSelectedService(event.currentTarget.value)}
+        >
           <option value="" disabled>
             Selecciona un servicio
           </option>
@@ -80,6 +95,9 @@ export function ContactForm() {
         <input name="website" tabIndex={-1} autoComplete="off" />
       </label>
       <p className="form-required-note field-wide">* Campos obligatorios</p>
+      <p className="form-privacy field-wide">
+        Usaremos tus datos solo para atender esta solicitud. Consulta el <a href="/privacidad">aviso de privacidad</a>.
+      </p>
       <button className="primary-action field-wide" type="submit" disabled={status === "sending"}>
         {status === "sending" ? <LoaderCircle className="spin" size={18} /> : <Send size={18} />}
         {status === "sending" ? "Enviando..." : "Enviar mensaje"}

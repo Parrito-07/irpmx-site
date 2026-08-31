@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { ProjectGallery } from "../components/ProjectGallery";
 import { SiteShell } from "../components/SiteShell";
+import { createPageMetadata } from "../metadata";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Proyectos",
   description: "Casos y proyectos de IRP en topografía LiDAR, ingeniería estructural, arquitectura e hidrología.",
-  alternates: { canonical: "/proyectos" },
-};
+  path: "/proyectos",
+});
 
 export default function ProyectosPage() {
   return (

@@ -69,6 +69,7 @@ export function PublicationGrid() {
       setHasNext(canLoadNext);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "No se pudieron cargar las publicaciones.");
+      setHasNext(false);
     } finally {
       if (append) setLoadingMore(false);
       else setLoading(false);
@@ -94,16 +95,16 @@ export function PublicationGrid() {
   }, [after, hasNext, loadPosts, loading, loadingMore]);
 
   return (
-    <section className="publications-panel" aria-live="polite">
+    <section className="publications-panel" aria-busy={loading || loadingMore}>
       <div className="publication-toolbar">
-        <span>{posts.length ? `${posts.length} publicaciones` : "Publicaciones recientes"}</span>
+        <span role="status">{posts.length ? `${posts.length} publicaciones` : "Publicaciones recientes"}</span>
         <button type="button" className="secondary-action" onClick={() => void loadPosts()} disabled={loading}>
           <RefreshCw size={16} className={loading ? "spin" : ""} /> Actualizar
         </button>
       </div>
 
       {loading ? (
-        <div className="post-grid" aria-label="Cargando publicaciones">
+        <div className="post-grid" role="status" aria-label="Cargando publicaciones">
           {Array.from({ length: 6 }).map((_, index) => (
             <div className="post-card skeleton" key={index} />
           ))}
@@ -120,10 +121,17 @@ export function PublicationGrid() {
         </div>
       ) : null}
       {error && posts.length ? (
-        <p className="status-message">No pudimos cargar más publicaciones. Puedes seguir explorando las disponibles.</p>
+        <div className="status-message load-more-error" role="status">
+          <p>No pudimos cargar más publicaciones. Puedes seguir explorando las disponibles.</p>
+          {after ? (
+            <button type="button" className="secondary-action" onClick={() => void loadPosts(after, true)}>
+              Reintentar
+            </button>
+          ) : null}
+        </div>
       ) : null}
       <div ref={sentinelRef} className="scroll-sentinel" aria-hidden="true" />
-      {loadingMore ? <p className="status-message">Cargando más publicaciones...</p> : null}
+      {loadingMore ? <p className="status-message" role="status">Cargando más publicaciones...</p> : null}
     </section>
   );
 }

@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { MessageCircle } from "lucide-react";
 import { PublicationGrid } from "../components/PublicationGrid";
 import { SiteShell } from "../components/SiteShell";
+import { createPageMetadata } from "../metadata";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Publicaciones",
   description: "Avances de obra, proyectos y actividad técnica publicados por IRP en Facebook.",
-  alternates: { canonical: "/publicaciones" },
-};
+  path: "/publicaciones",
+});
 
 export default function PublicacionesPage() {
   return (

@@ -3,6 +3,36 @@ import "@fontsource-variable/lora";
 import "./globals.css";
 import { SITE_INDEXABLE, SITE_URL } from "./site-config";
 
+const professionalServiceJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ProfessionalService",
+  "@id": `${SITE_URL}/#organization`,
+  name: "IRP Ingeniería y Proyectos",
+  url: SITE_URL,
+  logo: `${SITE_URL}/assets/irp-brand/logos/logo-color.png`,
+  image: `${SITE_URL}/og.png`,
+  telephone: "+523112435500",
+  email: "contacto@irpmx.com",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Puerto Vallarta",
+    addressRegion: "Jalisco",
+    addressCountry: "MX",
+  },
+  areaServed: {
+    "@type": "Country",
+    name: "México",
+  },
+  sameAs: ["https://www.facebook.com/IRPmex"],
+  knowsAbout: [
+    "Topografía LiDAR",
+    "Control GNSS RTK",
+    "Ingeniería estructural",
+    "Proyectos arquitectónicos",
+    "Estudios hidrológicos",
+  ],
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -54,7 +84,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es">
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(professionalServiceJsonLd).replaceAll("<", "\\u003c") }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

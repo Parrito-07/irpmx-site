@@ -16,9 +16,12 @@ export function SiteShell({ active, darkHeader = false, home = false, children }
 
   return (
     <div className="site-shell">
+      <a className="skip-link" href="#main-content">
+        Saltar al contenido
+      </a>
       <SiteHeader active={active} overlay={overlayHeader} home={home} />
       {home ? <HomeLogoMorph /> : null}
-      <main className={overlayHeader ? `overlay-header-main${home ? " home-header-main" : ""}` : undefined}>
+      <main id="main-content" className={overlayHeader ? `overlay-header-main${home ? " home-header-main" : ""}` : undefined}>
         {children}
       </main>
       <footer className="site-footer">
@@ -74,6 +77,9 @@ export function SiteShell({ active, darkHeader = false, home = false, children }
             </a>
             <a className="footer-contact-row" href="tel:+523112435500">
               <Phone size={16} /> (311) 243 5500
+            </a>
+            <a className="footer-contact-row" href="mailto:contacto@irpmx.com">
+              <Mail size={16} /> contacto@irpmx.com
             </a>
             <span className="footer-contact-row">
               <Clock size={16} /> Lunes a viernes, 9:00 AM - 6:00 PM

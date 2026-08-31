@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { ArrowRight, BadgeCheck } from "lucide-react";
 import { SiteShell } from "../components/SiteShell";
 import { aboutStats, images, team, technicalStack, timeline, values } from "../data";
+import { createPageMetadata } from "../metadata";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Nosotros",
   description: "Conoce al equipo de IRP y su enfoque para coordinar topografía, ingeniería, arquitectura e hidrología.",
-  alternates: { canonical: "/nosotros" },
-};
+  path: "/nosotros",
+});
 
 export default function NosotrosPage() {
   return (

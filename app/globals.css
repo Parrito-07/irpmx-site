@@ -27,6 +27,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 96px;
   font-family: var(--font-body);
 }
 
@@ -71,6 +72,28 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+:where(section, article)[id] {
+  scroll-margin-top: 96px;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 10px;
+  left: 10px;
+  padding: 11px 14px;
+  border-radius: 6px;
+  background: var(--primary-dark);
+  color: #fff;
+  font-weight: 800;
+  transform: translateY(-150%);
+  transition: transform 160ms ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
 }
 
 .container {
@@ -327,6 +350,7 @@ textarea {
   top: 54px;
   right: 0;
   width: min(280px, calc(100vw - 32px));
+  max-height: calc(100dvh - 86px - env(safe-area-inset-bottom));
   display: grid;
   gap: 8px;
   padding: 14px;
@@ -335,6 +359,7 @@ textarea {
   border: 1px solid var(--glass-edge);
   border-radius: 18px;
   box-shadow: var(--glass-shadow);
+  overflow-y: auto;
   -webkit-backdrop-filter: blur(24px) saturate(170%);
   backdrop-filter: blur(24px) saturate(170%);
 }
@@ -350,6 +375,16 @@ textarea {
 
 .mobile-nav-panel a:hover {
   background: var(--soft-accent);
+}
+
+.mobile-nav-panel .mobile-quote-link {
+  justify-content: space-between;
+  background: var(--secondary);
+  color: #fff;
+}
+
+.mobile-nav-panel .mobile-quote-link:hover {
+  background: #bd2e2e;
 }
 
 .home-hero {
@@ -414,7 +449,18 @@ textarea {
 }
 
 .home-hero-copy {
-  max-width: 720px;
+  max-width: 760px;
+}
+
+.hero-brand-lockup {
+  display: grid;
+  grid-template-columns: clamp(132px, 13vw, 176px) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+
+.hero-brand-message {
+  min-width: 0;
 }
 
 .hero-kicker {
@@ -427,10 +473,10 @@ textarea {
 .home-hero-logo-source {
   position: relative;
   isolation: isolate;
-  width: clamp(180px, 18vw, 224px);
+  width: 100%;
   aspect-ratio: 1;
   display: grid;
-  margin: 12px 0 0;
+  margin: 0;
   place-items: center;
 }
 
@@ -488,11 +534,20 @@ textarea {
 
 .hero-phrase {
   width: fit-content;
-  margin: 14px 0 0;
+  margin: 12px 0 0;
   color: #fff;
   font-size: 1.2rem;
   font-weight: 700;
   animation: heroPhraseIn 520ms ease both;
+}
+
+.hero-value-title {
+  max-width: 15ch;
+  margin: 12px 0 0;
+  color: #fff;
+  font-size: clamp(2.15rem, 3.25vw, 3.45rem);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
 }
 
 .hero-phrase::after {
@@ -506,19 +561,39 @@ textarea {
 
 .hero-discipline {
   display: grid;
-  grid-template-columns: 54px minmax(0, 1fr);
-  min-height: 70px;
+  width: fit-content;
+  grid-template-columns: 44px minmax(0, 1fr);
+  min-height: 62px;
   align-items: center;
-  column-gap: 15px;
-  margin-top: 16px;
+  column-gap: 13px;
+  margin-top: 14px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  background: rgba(11, 30, 45, 0.34);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .hero-discipline img {
-  width: 54px;
-  height: 54px;
+  width: 44px;
+  height: 44px;
   margin: 0;
   align-self: center;
   object-fit: contain;
+}
+
+.hero-discipline > div {
+  display: grid;
+  gap: 2px;
+}
+
+.hero-discipline span {
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .hero-discipline h2 {
@@ -526,8 +601,8 @@ textarea {
   margin: 0;
   align-self: center;
   color: #fff;
-  font-size: 2.65rem;
-  line-height: 1.06;
+  font-size: 1.45rem;
+  line-height: 1.1;
   text-wrap: balance;
 }
 
@@ -537,6 +612,48 @@ textarea {
   color: rgba(255, 255, 255, 0.84);
   font-size: 1.03rem;
   line-height: 1.58;
+}
+
+.featured-projects {
+  background: linear-gradient(180deg, #f4f6f8 0%, #eef1f4 100%);
+}
+
+.featured-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.featured-heading > div {
+  max-width: 820px;
+}
+
+.featured-heading .secondary-action {
+  flex: 0 0 auto;
+}
+
+.featured-project-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.featured-project-grid .project-card {
+  grid-template-columns: minmax(220px, 0.86fr) minmax(0, 1.14fr);
+  grid-template-rows: 1fr;
+}
+
+.featured-project-grid .project-media,
+.featured-project-grid .project-media img {
+  height: 100%;
+  min-height: 330px;
+  aspect-ratio: auto;
+}
+
+.featured-project-grid .project-card h3 {
+  margin: 12px 0 8px;
+  color: var(--primary);
+  font-size: 1.35rem;
+  line-height: 1.2;
 }
 
 .home-hero .hero-location {
@@ -1789,6 +1906,30 @@ textarea {
   font-size: 0.85rem;
 }
 
+.form-privacy {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.form-privacy a {
+  color: var(--primary);
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+.load-more-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.load-more-error p {
+  margin: 0;
+}
+
 .contact-list {
   display: grid;
   gap: 16px;
@@ -1933,6 +2074,12 @@ textarea {
   height: 44px;
   justify-content: flex-start;
   gap: 0;
+  padding: 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(8, 25, 39, 0.44);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   overflow-x: auto;
   pointer-events: auto;
   scrollbar-width: none;
@@ -2430,6 +2577,17 @@ a.footer-contact-row:hover {
     max-width: 760px;
   }
 
+  .featured-project-grid .project-card {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .featured-project-grid .project-media,
+  .featured-project-grid .project-media img {
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+
   .hero-service-orbit {
     width: 100%;
     height: 94px;
@@ -2455,6 +2613,27 @@ a.footer-contact-row:hover {
     top: -8px;
     width: 64px;
     height: 64px;
+  }
+}
+
+@media (max-width: 840px) {
+  .project-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .project-filter {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .project-filter button {
+    flex: 0 0 auto;
+  }
+
+  .project-count {
+    justify-content: space-between;
   }
 }
 
@@ -2511,8 +2690,18 @@ a.footer-contact-row:hover {
   }
 
   .home-hero-logo-source {
-    width: 148px;
-    margin-top: 10px;
+    width: 100%;
+    margin: 0;
+  }
+
+  .hero-brand-lockup {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .hero-value-title {
+    max-width: 17ch;
+    font-size: clamp(1.7rem, 6vw, 2.25rem);
   }
 
   .hero-phrase {
@@ -2534,7 +2723,7 @@ a.footer-contact-row:hover {
   .hero-discipline h2 {
     min-height: 0;
     display: block;
-    font-size: clamp(1.55rem, 7vw, 1.8rem);
+    font-size: clamp(1.2rem, 5vw, 1.5rem);
   }
 
   .hero-summary {
@@ -2628,6 +2817,15 @@ a.footer-contact-row:hover {
   .values-grid,
   .contact-form {
     grid-template-columns: 1fr;
+  }
+
+  .featured-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .featured-heading .secondary-action {
+    width: 100%;
   }
 
   .cta-grid,
