@@ -449,18 +449,7 @@ textarea {
 }
 
 .home-hero-copy {
-  max-width: 760px;
-}
-
-.hero-brand-lockup {
-  display: grid;
-  grid-template-columns: clamp(132px, 13vw, 176px) minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
-}
-
-.hero-brand-message {
-  min-width: 0;
+  max-width: 720px;
 }
 
 .hero-kicker {
@@ -473,10 +462,10 @@ textarea {
 .home-hero-logo-source {
   position: relative;
   isolation: isolate;
-  width: 100%;
+  width: clamp(180px, 18vw, 224px);
   aspect-ratio: 1;
   display: grid;
-  margin: 0;
+  margin: 12px 0 0;
   place-items: center;
 }
 
@@ -534,20 +523,11 @@ textarea {
 
 .hero-phrase {
   width: fit-content;
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   color: #fff;
   font-size: 1.2rem;
   font-weight: 700;
   animation: heroPhraseIn 520ms ease both;
-}
-
-.hero-value-title {
-  max-width: 15ch;
-  margin: 12px 0 0;
-  color: #fff;
-  font-size: clamp(2.15rem, 3.25vw, 3.45rem);
-  line-height: 1.02;
-  letter-spacing: -0.025em;
 }
 
 .hero-phrase::after {
@@ -561,39 +541,19 @@ textarea {
 
 .hero-discipline {
   display: grid;
-  width: fit-content;
-  grid-template-columns: 44px minmax(0, 1fr);
-  min-height: 62px;
+  grid-template-columns: 54px minmax(0, 1fr);
+  min-height: 70px;
   align-items: center;
-  column-gap: 13px;
-  margin-top: 14px;
-  padding: 8px 14px 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 14px;
-  background: rgba(11, 30, 45, 0.34);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  column-gap: 15px;
+  margin-top: 16px;
 }
 
 .hero-discipline img {
-  width: 44px;
-  height: 44px;
+  width: 54px;
+  height: 54px;
   margin: 0;
   align-self: center;
   object-fit: contain;
-}
-
-.hero-discipline > div {
-  display: grid;
-  gap: 2px;
-}
-
-.hero-discipline span {
-  color: rgba(255, 255, 255, 0.68);
-  font-size: 0.68rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .hero-discipline h2 {
@@ -601,8 +561,8 @@ textarea {
   margin: 0;
   align-self: center;
   color: #fff;
-  font-size: 1.45rem;
-  line-height: 1.1;
+  font-size: 2.65rem;
+  line-height: 1.06;
   text-wrap: balance;
 }
 
@@ -2690,18 +2650,8 @@ a.footer-contact-row:hover {
   }
 
   .home-hero-logo-source {
-    width: 100%;
-    margin: 0;
-  }
-
-  .hero-brand-lockup {
-    grid-template-columns: 104px minmax(0, 1fr);
-    gap: 14px;
-  }
-
-  .hero-value-title {
-    max-width: 17ch;
-    font-size: clamp(1.7rem, 6vw, 2.25rem);
+    width: 148px;
+    margin-top: 10px;
   }
 
   .hero-phrase {
@@ -2723,7 +2673,7 @@ a.footer-contact-row:hover {
   .hero-discipline h2 {
     min-height: 0;
     display: block;
-    font-size: clamp(1.2rem, 5vw, 1.5rem);
+    font-size: clamp(1.55rem, 7vw, 1.8rem);
   }
 
   .hero-summary {

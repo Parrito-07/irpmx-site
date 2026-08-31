@@ -200,33 +200,27 @@ export function HomeHero() {
 
         <div className="container home-hero-inner">
           <div className="home-hero-copy">
-            <div className="hero-brand-lockup">
-              <div className="home-hero-logo-source" data-home-logo-source aria-hidden="true">
-                <img
-                  className="home-hero-logo-static"
-                  src={images.whiteLogo}
-                  alt=""
-                  draggable={false}
-                />
-              </div>
-              <div className="hero-brand-message">
-                <span className="hero-kicker">Ingeniería de precisión · México</span>
-                <h1 className="hero-value-title">Topografía LiDAR e ingeniería para decisiones de proyecto</h1>
-                <p className="hero-phrase" key={`${activeIndex}-phrase`}>
-                  {phrases[activeIndex % phrases.length]}
-                </p>
-              </div>
+            <span className="hero-kicker">Ingeniería de precisión · México</span>
+            <h1 className="sr-only">Topografía LiDAR e ingeniería para decisiones de proyecto.</h1>
+            <div className="home-hero-logo-source" data-home-logo-source aria-hidden="true">
+              <img
+                className="home-hero-logo-static"
+                src={images.whiteLogo}
+                alt=""
+                draggable={false}
+              />
             </div>
-            <p className="hero-summary">
-              Integramos captura de campo, análisis y diseño en entregables técnicos claros para planear y construir.
+            <p className="hero-phrase" key={`${activeIndex}-phrase`}>
+              {phrases[activeIndex % phrases.length]}
             </p>
             <div className="hero-discipline">
               <img src={activeService.iconWhite} alt="" aria-hidden="true" />
-              <div>
-                <span>Área destacada</span>
-                <h2>{activeService.title}</h2>
-              </div>
+              <h2>{activeService.title}</h2>
             </div>
+            <p className="hero-summary">
+              Topografía con LiDAR y GNSS, ingeniería estructural, arquitectura e hidrología para decisiones técnicas
+              claras.
+            </p>
             <p className="hero-location">
               <MapPin size={17} /> Puerto Vallarta · Proyectos en México
             </p>
