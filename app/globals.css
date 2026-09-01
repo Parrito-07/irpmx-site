@@ -1483,6 +1483,10 @@ textarea {
   gap: 20px;
 }
 
+.project-gallery .project-grid {
+  align-items: start;
+}
+
 .project-toolbar {
   display: flex;
   align-items: center;
@@ -2194,12 +2198,21 @@ textarea {
   display: none;
 }
 
-.post-body .post-preview {
+.post-body .post-preview,
+.project-card-body .project-preview {
   display: -webkit-box;
   overflow: hidden;
   white-space: normal;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
+}
+
+.project-card-body .project-tags {
+  margin-top: 0;
+}
+
+.project-card-body .post-expand-toggle {
+  margin-top: 10px;
 }
 
 .post-expand-toggle {

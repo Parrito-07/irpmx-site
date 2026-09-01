@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ExternalLink, MapPin, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { ChevronDown, ExternalLink, MapPin, RefreshCw } from "lucide-react";
 import { projects } from "../data";
 import {
   classifyFacebookProject,
   classifyProjectText,
   getFacebookPostUrl,
+  getFacebookPostPreview,
   getFacebookProjectDescription,
   getFacebookProjectLocation,
   getFacebookProjectTags,
@@ -92,6 +93,66 @@ function isPresentableFacebookProject(post: FacebookPost) {
   const hasOriginalText = Boolean(post.message?.trim() || post.story?.trim());
   const hasMedia = Boolean(getVideoSource(post) || getPostImages(post).length);
   return hasOriginalText && hasMedia && isFacebookProject(post);
+}
+
+function FacebookProjectDetails({
+  post,
+  story,
+  message,
+  summary,
+  tags,
+}: {
+  post: FacebookPost;
+  story?: string;
+  message?: string;
+  summary: string;
+  tags: string[];
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const expandableId = useId();
+  const hasOriginalText = Boolean(story || message);
+  const { preview, isTruncated } = getFacebookPostPreview(story, message, summary);
+  const fullContent = (
+    <>
+      {hasOriginalText ? (
+        <div className="project-source-copy">
+          {story ? <p>{story}</p> : null}
+          {message ? <p>{message}</p> : null}
+        </div>
+      ) : (
+        <p>{summary}</p>
+      )}
+      <div className="tag-list project-tags">
+        {tags.map((tag) => (
+          <span key={tag}>{tag}</span>
+        ))}
+      </div>
+      <a className="post-link" href={getFacebookPostUrl(post)} target="_blank" rel="noopener noreferrer">
+        Ver proyecto en Facebook <ExternalLink size={15} />
+      </a>
+    </>
+  );
+
+  if (!isTruncated) return fullContent;
+
+  return (
+    <>
+      {!expanded ? <p className="project-preview">{preview}</p> : null}
+      <div id={expandableId} className="post-expandable-content project-expandable-content" hidden={!expanded}>
+        {fullContent}
+      </div>
+      <button
+        type="button"
+        className="post-expand-toggle"
+        aria-expanded={expanded}
+        aria-controls={expandableId}
+        onClick={() => setExpanded((current) => !current)}
+      >
+        {expanded ? "Ver menos" : "Ver más"}
+        <ChevronDown size={17} aria-hidden="true" />
+      </button>
+    </>
+  );
 }
 
 export function ProjectGallery() {
@@ -215,28 +276,23 @@ export function ProjectGallery() {
                 </div>
                 <h2>{project.title}</h2>
                 {project.facebookPost ? (
-                  <div className="project-source-copy">
-                    {project.facebookStory ? <p>{project.facebookStory}</p> : null}
-                    {project.facebookMessage ? <p>{project.facebookMessage}</p> : null}
-                  </div>
+                  <FacebookProjectDetails
+                    post={project.facebookPost}
+                    story={project.facebookStory}
+                    message={project.facebookMessage}
+                    summary={project.description}
+                    tags={project.tags}
+                  />
                 ) : (
-                  <p>{project.description}</p>
+                  <>
+                    <p>{project.description}</p>
+                    <div className="tag-list">
+                      {project.tags.map((tag) => (
+                        <span key={tag}>{tag}</span>
+                      ))}
+                    </div>
+                  </>
                 )}
-                <div className="tag-list">
-                  {project.tags.map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
-                {project.facebookPost ? (
-                  <a
-                    className="post-link"
-                    href={getFacebookPostUrl(project.facebookPost)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Ver proyecto en Facebook <ExternalLink size={15} />
-                  </a>
-                ) : null}
               </div>
             </article>
           ))}

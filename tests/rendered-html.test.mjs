@@ -5,6 +5,7 @@ import {
   classifyFacebookProject,
   getFacebookEquipmentTags,
   getFacebookPostUrl,
+  getFacebookPostPreview,
   getFacebookProjectLocation,
   getPostImages,
   isFacebookProject,
@@ -163,6 +164,21 @@ test("deduplicates Facebook images when CDN signatures differ", () => {
   );
 });
 
+test("builds compact previews only for long Facebook text", () => {
+  assert.deepEqual(getFacebookPostPreview(undefined, "Texto corto", "Resumen"), {
+    text: "Texto corto",
+    preview: "Texto corto",
+    isTruncated: false,
+  });
+
+  const longText = "Proyecto topográfico ".repeat(20).trim();
+  const result = getFacebookPostPreview(undefined, longText, "Resumen");
+  assert.equal(result.text, longText);
+  assert.equal(result.isTruncated, true);
+  assert.equal(Array.from(result.preview).length, 188);
+  assert.match(result.preview, /…$/);
+});
+
 test("server-renders the publications page shell", async () => {
   const response = await render("/publicaciones");
   assert.equal(response.status, 200);
@@ -199,10 +215,28 @@ test("keeps publication cards compact until the visitor expands them", async () 
   assert.match(source, /Ver menos/);
   assert.match(source, /Ver más/);
   assert.match(source, /hidden=\{!expanded\}/);
-  assert.match(source, /getPublicationPreview/);
+  assert.match(source, /getFacebookPostPreview/);
   assert.match(css, /\.post-expandable-content\[hidden\]\s*\{[\s\S]*?display:\s*none/i);
-  assert.match(css, /\.post-body \.post-preview\s*\{[\s\S]*?-webkit-line-clamp:\s*4/i);
+  assert.match(css, /\.post-body \.post-preview,[\s\S]*?\.project-card-body \.project-preview\s*\{[\s\S]*?-webkit-line-clamp:\s*4/i);
   assert.match(css, /\.post-grid\s*\{[\s\S]*?align-items:\s*start/i);
+});
+
+test("keeps long Facebook project cards compact until the visitor expands them", async () => {
+  const [source, css] = await Promise.all([
+    readFile(new URL("../app/components/ProjectGallery.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(source, /function FacebookProjectDetails/);
+  assert.match(source, /getFacebookPostPreview/);
+  assert.match(source, /if \(!isTruncated\) return fullContent/);
+  assert.match(source, /aria-expanded=\{expanded\}/);
+  assert.match(source, /aria-controls=\{expandableId\}/);
+  assert.match(source, /hidden=\{!expanded\}/);
+  assert.match(source, /Ver menos/);
+  assert.match(source, /Ver más/);
+  assert.match(css, /\.project-card-body \.project-tags\s*\{[\s\S]*?margin-top:\s*0/i);
+  assert.match(css, /\.project-gallery \.project-grid\s*\{[\s\S]*?align-items:\s*start/i);
 });
 
 test("preserves the migrated content baseline across every public page", async () => {

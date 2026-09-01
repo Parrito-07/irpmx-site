@@ -5,6 +5,7 @@ import { ChevronDown, ExternalLink, MapPin, RefreshCw } from "lucide-react";
 import { FacebookMedia } from "./FacebookMedia";
 import {
   getFacebookPostUrl,
+  getFacebookPostPreview,
   getFacebookProjectDescription,
   getFacebookProjectLocation,
   getFacebookProjectTags,
@@ -18,13 +19,6 @@ const dateFormatter = new Intl.DateTimeFormat("es-MX", {
   month: "long",
   year: "numeric",
 });
-
-function getPublicationPreview(story: string | undefined, message: string | undefined, summary: string) {
-  const compactText = [story, message].filter(Boolean).join(" ").replace(/\s+/g, " ").trim() || summary;
-  const characters = Array.from(compactText);
-  if (characters.length <= 190) return compactText;
-  return `${characters.slice(0, 187).join("").trimEnd()}…`;
-}
 
 export function PublicationGrid() {
   const [posts, setPosts] = useState<FacebookPost[]>([]);
@@ -153,7 +147,7 @@ function PostCard({ post, eager }: { post: FacebookPost; eager?: boolean }) {
   const hasOriginalText = Boolean(story || message);
   const [expanded, setExpanded] = useState(false);
   const expandableId = useId();
-  const preview = getPublicationPreview(story, message, summary);
+  const { preview } = getFacebookPostPreview(story, message, summary);
 
   return (
     <article className="post-card">

@@ -57,6 +57,17 @@ export function getFacebookPostUrl(post: FacebookPost, numericPageId = NUMERIC_P
   )}`;
 }
 
+export function getFacebookPostPreview(story: string | undefined, message: string | undefined, summary: string) {
+  const text = [story, message].filter(Boolean).join(" ").replace(/\s+/g, " ").trim() || summary;
+  const characters = Array.from(text);
+  const isTruncated = characters.length > 190;
+  return {
+    text,
+    preview: isTruncated ? `${characters.slice(0, 187).join("").trimEnd()}…` : text,
+    isTruncated,
+  };
+}
+
 function getPostImageIdentity(source: string) {
   try {
     const url = new URL(source);
