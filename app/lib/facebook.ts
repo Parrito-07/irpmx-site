@@ -57,20 +57,49 @@ export function getFacebookPostUrl(post: FacebookPost, numericPageId = NUMERIC_P
   )}`;
 }
 
+function getPostImageIdentity(source: string) {
+  try {
+    const url = new URL(source);
+    const hostname = url.hostname.toLowerCase();
+    const isFacebookCdn =
+      hostname === "fbcdn.net" ||
+      hostname.endsWith(".fbcdn.net") ||
+      hostname === "fbsbx.com" ||
+      hostname.endsWith(".fbsbx.com");
+    if (isFacebookCdn) {
+      const proxiedSource = url.searchParams.get("url");
+      if (proxiedSource) return `facebook-proxy:${proxiedSource}`;
+      if (hostname.startsWith("scontent")) return `facebook:${url.pathname}`;
+    }
+  } catch {
+    return source;
+  }
+  return source;
+}
+
 export function getPostImages(post: FacebookPost) {
   const images: string[] = [];
 
   function visit(items?: FacebookAttachment[]) {
     for (const item of items ?? []) {
+      const imageCountBeforeChildren = images.length;
+      visit(item.subattachments?.data);
+      if (images.length > imageCountBeforeChildren) continue;
       const src = item.media?.image?.src;
       if (src) images.push(src);
-      visit(item.subattachments?.data);
     }
   }
 
   visit(post.attachments?.data);
   const combined = images.length > 1 ? images : [post.full_picture, ...images];
-  return Array.from(new Set(combined.filter(Boolean) as string[]));
+  const seen = new Set<string>();
+  return combined.filter((source): source is string => {
+    if (!source) return false;
+    const identity = getPostImageIdentity(source);
+    if (seen.has(identity)) return false;
+    seen.add(identity);
+    return true;
+  });
 }
 
 export function getVideoSource(post: FacebookPost) {

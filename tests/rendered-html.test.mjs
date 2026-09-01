@@ -6,6 +6,7 @@ import {
   getFacebookEquipmentTags,
   getFacebookPostUrl,
   getFacebookProjectLocation,
+  getPostImages,
   isFacebookProject,
 } from "../app/lib/facebook.ts";
 import { normalizeFacebookPost } from "../app/api/facebook/posts/privacy.ts";
@@ -94,6 +95,72 @@ test("recognizes intentional horizontal hero swipes without blocking vertical sc
   assert.equal(getHorizontalSwipeDirection(88, -12), "previous");
   assert.equal(getHorizontalSwipeDirection(30, 3), null);
   assert.equal(getHorizontalSwipeDirection(62, 74), null);
+});
+
+test("deduplicates Facebook images when CDN signatures differ", () => {
+  const primary =
+    "https://scontent-lax3-2.xx.fbcdn.net/v/t39.30808-6/752178093_1041829508211882_7511128983904856585_n.jpg?stp=p720x720&oh=primary";
+  const signedDuplicate =
+    "https://scontent-lax3-2.xx.fbcdn.net/v/t39.30808-6/752178093_1041829508211882_7511128983904856585_n.jpg?stp=p720x720&oh=attachment";
+  const second =
+    "https://scontent-lax3-2.xx.fbcdn.net/v/t39.30808-6/744862960_1035541622174004_3225273830329476647_n.jpg?oh=second";
+  const sharedPrimary =
+    "https://external-lax3-2.xx.fbcdn.net/emg1/v/t13/7816571542510201037?url=https%3A%2F%2Firpmx.com%2Fog.png&oh=primary";
+  const sharedDuplicate =
+    "https://external-lax3-2.xx.fbcdn.net/emg1/v/t13/7816571542510201037?url=https%3A%2F%2Firpmx.com%2Fog.png&oh=attachment";
+
+  assert.deepEqual(
+    getPostImages({
+      id: "single-photo",
+      full_picture: primary,
+      attachments: { data: [{ type: "photo", media: { image: { src: signedDuplicate } } }] },
+    }),
+    [primary],
+  );
+
+  assert.deepEqual(
+    getPostImages({
+      id: "album",
+      attachments: {
+        data: [
+          {
+            type: "album",
+            media: { image: { src: primary } },
+            subattachments: {
+              data: [
+                { type: "photo", media: { image: { src: signedDuplicate } } },
+                { type: "photo", media: { image: { src: second } } },
+              ],
+            },
+          },
+        ],
+      },
+    }),
+    [signedDuplicate, second],
+  );
+
+  assert.deepEqual(
+    getPostImages({
+      id: "shared-link",
+      full_picture: sharedPrimary,
+      attachments: { data: [{ type: "share", media: { image: { src: sharedDuplicate } } }] },
+    }),
+    [sharedPrimary],
+  );
+
+  assert.deepEqual(getPostImages({ id: "fallback", full_picture: primary }), [primary]);
+  assert.deepEqual(
+    getPostImages({
+      id: "non-facebook-query-images",
+      attachments: {
+        data: [
+          { type: "photo", media: { image: { src: "https://example.test/image?id=first" } } },
+          { type: "photo", media: { image: { src: "https://example.test/image?id=second" } } },
+        ],
+      },
+    }),
+    ["https://example.test/image?id=first", "https://example.test/image?id=second"],
+  );
 });
 
 test("server-renders the publications page shell", async () => {
