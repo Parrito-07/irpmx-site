@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle, Send } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const serviceOptions = [
   "Topografía",
@@ -17,14 +17,14 @@ type FormStatus = "idle" | "sending" | "sent" | "error";
 export function ContactForm() {
   const [status, setStatus] = useState<FormStatus>("idle");
   const [error, setError] = useState("");
-  const [selectedService, setSelectedService] = useState("");
+  const serviceSelectRef = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
     const requestedService = new URLSearchParams(window.location.search).get("servicio")?.trim();
     const matchedService = serviceOptions.find(
       (option) => option.toLocaleLowerCase("es-MX") === requestedService?.toLocaleLowerCase("es-MX"),
     );
-    if (matchedService) setSelectedService(matchedService);
+    if (matchedService && serviceSelectRef.current) serviceSelectRef.current.value = matchedService;
   }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -44,7 +44,6 @@ export function ContactForm() {
       const result = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok || !result.ok) throw new Error(result.error || "No se pudo enviar el mensaje.");
       form.reset();
-      setSelectedService("");
       setStatus("sent");
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "No se pudo enviar el mensaje.");
@@ -75,8 +74,8 @@ export function ContactForm() {
         <select
           name="service"
           required
-          value={selectedService}
-          onChange={(event) => setSelectedService(event.currentTarget.value)}
+          ref={serviceSelectRef}
+          defaultValue=""
         >
           <option value="" disabled>
             Selecciona un servicio
