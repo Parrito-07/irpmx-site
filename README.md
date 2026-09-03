@@ -43,10 +43,38 @@ como puente temporal para seguir mostrando publicaciones.
 ## Comandos
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev
 pnpm lint
+pnpm typecheck
 pnpm test
+pnpm build
+pnpm verify
 ```
 
 En Windows dentro de Codex puede ser necesario agregar el Node incluido al `PATH` antes de ejecutar comandos.
+
+## Repositorios y CI
+
+El mismo historial de Git se mantiene en dos remotos con responsabilidades distintas:
+
+- `github`: repositorio privado `Parrito-07/irpmx-site`, usado como fuente, respaldo, colaboración, pull requests y GitHub Actions.
+- `sites`: repositorio administrado por OpenAI Sites, usado como fuente de la publicación actual.
+
+Comprueba o sincroniza los remotos con:
+
+```bash
+git remote -v
+git push github main
+git push sites main
+```
+
+`pnpm verify` es el gate único tanto local como en GitHub Actions: ejecuta lint, comprobación de tipos, build de producción y las pruebas. El workflow `Verify` se ejecuta en cada pull request hacia `main` y en cada push a `main`, usando el lockfile sin modificarlo y sin secretos de despliegue.
+
+El flujo normal es crear una rama, ejecutar `pnpm verify`, publicar la rama en `github` y abrir un pull request hacia `main`. Tras un `Verify` satisfactorio y la fusión, se sincroniza el mismo commit de `main` con `sites`. El despliegue no ocurre desde GitHub Actions: en OpenAI Sites se guarda una versión asociada a ese commit y se publica explícitamente mediante el mecanismo existente.
+
+## Producción y rollback
+
+La URL pública es [https://irpmx.com](https://irpmx.com).
+
+Para una recuperación operativa rápida, se vuelve a desplegar desde OpenAI Sites una versión anterior conocida como estable. Si también debe corregirse el historial compartido, se crea un commit con `git revert <commit>`, se ejecuta `pnpm verify`, se envía a ambos remotos y se guarda y publica una nueva versión en Sites. No se reescribe el historial de `main`.
