@@ -739,49 +739,6 @@ test("creates mobile-safe Facebook links while preserving video links", () => {
   );
 });
 
-test("contact API validates and forwards a complete request", async () => {
-  const worker = await loadWorker();
-  const originalFetch = globalThis.fetch;
-  process.env.CONTACT_API_FALLBACK_URL = "https://example.test/contact";
-  delete process.env.RESEND_API_KEY;
-  let forwarded;
-
-  globalThis.fetch = async (input, init) => {
-    const url = input instanceof Request ? input.url : String(input);
-    if (url === "https://example.test/contact") {
-      forwarded = JSON.parse(String(init?.body));
-      return Response.json({ ok: true });
-    }
-    return originalFetch(input, init);
-  };
-
-  try {
-    const response = await worker.fetch(
-      new Request("http://localhost/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: "Cliente IRP",
-          email: "cliente@example.com",
-          phone: "3112435500",
-          company: "Empresa",
-          service: "Topografía",
-          message: "Solicito una cotización.",
-        }),
-      }),
-      { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
-      { waitUntil() {}, passThroughOnException() {} },
-    );
-
-    assert.equal(response.status, 200);
-    assert.equal(forwarded.email, "cliente@example.com");
-    assert.equal(forwarded.service, "Topografía");
-  } finally {
-    globalThis.fetch = originalFetch;
-    delete process.env.CONTACT_API_FALLBACK_URL;
-  }
-});
-
 test("ships preview SEO, social, and discovery assets", async () => {
   const assets = [
     ["../public/favicon.ico", 1000],

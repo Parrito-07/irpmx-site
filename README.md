@@ -40,6 +40,17 @@ Los valores reales se configuran en Sites como variables de runtime. No deben gu
 Si `FACEBOOK_PAGE_ACCESS_TOKEN` no existe todavía, el sitio usa `FACEBOOK_API_FALLBACK_URL`
 como puente temporal para seguir mostrando publicaciones.
 
+El endpoint de contacto utiliza:
+
+```bash
+CONTACT_TO_EMAIL=contacto@irpmx.com
+CONTACT_FROM_EMAIL=IRP Sitio Web <sitio@irpmx.com>
+RESEND_API_KEY=
+CONTACT_API_FALLBACK_URL=
+```
+
+`RESEND_API_KEY` habilita el envío directo mediante Resend. `CONTACT_API_FALLBACK_URL` se conserva únicamente como compatibilidad explícita con el proveedor heredado mientras producción dependa de él; no tiene un destino predeterminado en el código. Si no hay proveedor configurado, o si el proveedor seleccionado falla, el endpoint cierra la solicitud con un error controlado y no intenta un segundo destino.
+
 ## Comandos
 
 ```bash

@@ -2,17 +2,11 @@
 
 import { LoaderCircle, Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-
-const serviceOptions = [
-  "Topografía",
-  "Ingeniería estructural",
-  "Proyectos arquitectónicos",
-  "Estudios hidrológicos",
-  "Consultoría",
-  "Otro",
-];
+import { contactServiceOptions } from "../contact-config";
 
 type FormStatus = "idle" | "sending" | "sent" | "error";
+
+const genericSubmitError = "No se pudo enviar el mensaje.";
 
 export function ContactForm() {
   const [status, setStatus] = useState<FormStatus>("idle");
@@ -21,7 +15,7 @@ export function ContactForm() {
 
   useEffect(() => {
     const requestedService = new URLSearchParams(window.location.search).get("servicio")?.trim();
-    const matchedService = serviceOptions.find(
+    const matchedService = contactServiceOptions.find(
       (option) => option.toLocaleLowerCase("es-MX") === requestedService?.toLocaleLowerCase("es-MX"),
     );
     if (matchedService && serviceSelectRef.current) serviceSelectRef.current.value = matchedService;
@@ -41,12 +35,16 @@ export function ContactForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const result = (await response.json()) as { ok?: boolean; error?: string };
-      if (!response.ok || !result.ok) throw new Error(result.error || "No se pudo enviar el mensaje.");
+      const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!response.ok || !result?.ok) {
+        setError(typeof result?.error === "string" ? result.error : genericSubmitError);
+        setStatus("error");
+        return;
+      }
       form.reset();
       setStatus("sent");
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "No se pudo enviar el mensaje.");
+    } catch {
+      setError(genericSubmitError);
       setStatus("error");
     }
   }
@@ -55,7 +53,7 @@ export function ContactForm() {
     <form className="contact-form" onSubmit={handleSubmit}>
       <label>
         Nombre completo *
-        <input name="name" required autoComplete="name" maxLength={120} />
+        <input name="name" required autoComplete="name" minLength={2} maxLength={120} />
       </label>
       <label>
         Correo electrónico *
@@ -63,7 +61,7 @@ export function ContactForm() {
       </label>
       <label>
         Teléfono *
-        <input name="phone" type="tel" required autoComplete="tel" maxLength={60} inputMode="tel" />
+        <input name="phone" type="tel" required autoComplete="tel" minLength={7} maxLength={32} inputMode="tel" />
       </label>
       <label>
         Empresa
@@ -80,18 +78,18 @@ export function ContactForm() {
           <option value="" disabled>
             Selecciona un servicio
           </option>
-          {serviceOptions.map((option) => (
+          {contactServiceOptions.map((option) => (
             <option key={option}>{option}</option>
           ))}
         </select>
       </label>
       <label className="field-wide">
         Mensaje *
-        <textarea name="message" rows={5} required maxLength={4000} />
+        <textarea name="message" rows={5} required minLength={10} maxLength={4000} />
       </label>
       <label className="honeypot" aria-hidden="true">
         Sitio web
-        <input name="website" tabIndex={-1} autoComplete="off" />
+        <input name="website" tabIndex={-1} autoComplete="off" maxLength={200} />
       </label>
       <p className="form-required-note field-wide">* Campos obligatorios</p>
       <p className="form-privacy field-wide">
