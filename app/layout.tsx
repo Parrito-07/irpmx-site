@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "@fontsource-variable/lora";
 import "./globals.css";
 import { SITE_INDEXABLE, SITE_URL } from "./site-config";
@@ -90,6 +91,28 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           dangerouslySetInnerHTML={{ __html: JSON.stringify(professionalServiceJsonLd).replaceAll("<", "\\u003c") }}
         />
         {children}
+        <Script id="google-tag-init" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+
+            // The current privacy notice does not request advertising consent.
+            window.gtag('consent', 'default', {
+              ad_storage: 'denied',
+              analytics_storage: 'denied',
+              ad_user_data: 'denied',
+              ad_personalization: 'denied'
+            });
+            window.gtag('js', new Date());
+            window.gtag('config', 'AW-964375420');
+          `}
+        </Script>
+        <Script
+          id="google-tag-loader"
+          src="https://www.googletagmanager.com/gtag/js?id=AW-964375420"
+          strategy="afterInteractive"
+          async
+        />
       </body>
     </html>
   );
