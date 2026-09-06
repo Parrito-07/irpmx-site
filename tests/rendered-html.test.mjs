@@ -12,6 +12,76 @@ import {
 } from "../app/lib/facebook.ts";
 import { normalizeFacebookPost } from "../app/api/facebook/posts/privacy.ts";
 import { getHorizontalSwipeDirection } from "../app/lib/gesture.ts";
+import { heroPlaybackReducer, initialHeroPlayback } from "../app/lib/hero-playback.ts";
+
+const selectHeroSlide = (state, index) => heroPlaybackReducer(state, { type: "select", index, count: 4 });
+const toggleHero = (state) => heroPlaybackReducer(state, { type: "toggle" });
+const setEntryPolicy = (state, index) => heroPlaybackReducer(state, { type: "policy", index });
+
+test("holds every desktop Topografía entry, but Play releases the current visit", () => {
+  let state = setEntryPolicy(initialHeroPlayback, 0);
+  assert.equal(state.entryHeld, true);
+  assert.equal(state.manuallyPaused, false);
+  state = toggleHero(state);
+  assert.equal(state.entryHeld, false);
+  state = selectHeroSlide(state, 0);
+  assert.equal(state.entryHeld, false, "hovering or focusing the active slide must not undo Play");
+  for (let visit = 0; visit < 2; visit++) {
+    for (const next of [1, 2, 3]) {
+      state = selectHeroSlide(state, next);
+      assert.equal(state.entryHeld, false);
+    }
+    state = selectHeroSlide(state, 4);
+    assert.equal(state.activeIndex, 0);
+    assert.equal(state.entryHeld, true, "automatic wraparound must establish a fresh hold");
+    state = toggleHero(state);
+  }
+});
+
+test("desktop selection releases only the automatic hold and preserves manual pause", () => {
+  let state = selectHeroSlide(setEntryPolicy(initialHeroPlayback, 0), 2);
+  assert.equal(state.entryHeld, false);
+  state = toggleHero(state);
+  assert.equal(state.manuallyPaused, true);
+  state = selectHeroSlide(state, 0);
+  assert.equal(state.entryHeld, true);
+  assert.equal(state.manuallyPaused, true);
+  state = selectHeroSlide(state, 1);
+  assert.equal(state.entryHeld, false);
+  assert.equal(state.manuallyPaused, true);
+  state = toggleHero(state);
+  assert.equal(state.manuallyPaused, false);
+});
+
+test("device-policy changes retain the current slide and manual pause", () => {
+  let state = setEntryPolicy(initialHeroPlayback, 0);
+  state = setEntryPolicy(state, null);
+  assert.equal(state.entryHeld, false);
+  state = selectHeroSlide(state, 2);
+  state = toggleHero(state);
+  state = setEntryPolicy(state, 0);
+  assert.equal(state.activeIndex, 2);
+  assert.equal(state.entryHeld, false);
+  assert.equal(state.manuallyPaused, true);
+  state = selectHeroSlide(state, 0);
+  state = setEntryPolicy(state, null);
+  assert.equal(state.entryHeld, false);
+  assert.equal(state.manuallyPaused, true);
+  state = setEntryPolicy(state, 0);
+  assert.equal(state.entryHeld, true);
+});
+
+test("the default home and touch policy never add an automatic hold", () => {
+  let state = initialHeroPlayback;
+  for (const index of [1, 2, 3, 4, -1, 0]) {
+    state = selectHeroSlide(state, index);
+    assert.equal(state.entryHeld, false);
+  }
+  state = toggleHero(state);
+  assert.equal(state.manuallyPaused, true);
+  state = toggleHero(state);
+  assert.equal(state.manuallyPaused, false);
+});
 
 async function loadWorker() {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -89,6 +159,33 @@ test("server-renders the IRP home page", async () => {
   assert.doesNotMatch(html, /Casos técnicos curados|Municipios publicados/i);
   assert.doesNotMatch(html, /Estación Total|teodolito|total station/i);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/i);
+});
+
+test("the isolated M400 L3 lab has its own SEO and leaves the home and shared sections intact", async () => {
+  const homeResponse = await render("/");
+  const labResponse = await render("/lab/m400-l3");
+  assert.equal(labResponse.status, 200);
+  const homeHtml = await homeResponse.text();
+  const labHtml = await labResponse.text();
+  const robots = getMetaContent(labHtml, "name", "robots");
+  assert.match(robots, /noindex/i);
+  assert.match(robots, /nofollow/i);
+  assert.match(getCanonical(labHtml), /\/lab\/m400-l3$/);
+  assert.equal(new URL(getCanonical(homeHtml)).href, "https://irpmx.com/");
+  assert.match(labHtml, /assets\/lab\/m400-l3\/m400-l3-2400\.webp/);
+  assert.match(labHtml, /awaiting-licensed-models/);
+  assert.doesNotMatch(labHtml, /<video\b/i, "no fabricated or unlicensed animation is served");
+  assert.doesNotMatch(homeHtml, /assets\/lab\/m400-l3|awaiting-licensed-models/);
+  assert.doesNotMatch(labHtml, /<a\b[^>]*href=["'][^"']*\/lab\/m400-l3["']/i);
+  const tail = (html) => {
+    const start = html.indexOf('<section class="section">');
+    const end = html.indexOf("</footer>", start);
+    assert.ok(start > 0 && end > start);
+    return html.slice(start, end);
+  };
+  assert.equal(tail(labHtml), tail(homeHtml), "all sections and the footer remain identical");
+  const sitemap = await readFile(new URL("../public/sitemap.xml", import.meta.url), "utf8");
+  assert.doesNotMatch(sitemap, /\/lab\//);
 });
 
 test("recognizes intentional horizontal hero swipes without blocking vertical scrolling", () => {

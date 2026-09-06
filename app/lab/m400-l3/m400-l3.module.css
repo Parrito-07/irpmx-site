@@ -1,0 +1,10 @@
+.poster {
+  pointer-events: none;
+}
+
+/* Preserve the existing cover layout while keeping the L3 in the crop. */
+@media (max-width: 980px), (pointer: coarse) {
+  .poster {
+    object-position: 68% center;
+  }
+}
