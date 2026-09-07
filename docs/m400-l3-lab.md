@@ -1,124 +1,110 @@
-# Laboratorio M400 + L3
+# Laboratorio M400 + L3 — seguimiento del mouse
 
-## Estado de la iteración
+Actualizado el 6 de septiembre de 2026. Preview: http://localhost:3107/lab/m400-l3. Rama: `feature/m400-l3-lab`.
 
-La ruta, la fotografía nueva y la política del carrusel están implementadas y verificadas. La animación articulada NO está implementada: se mantiene la condición de detención de la fase de assets. No se han comprado modelos, inventado geometría ni generado un video sustituto.
+## Resultado
 
-- Ruta local: http://localhost:3107/lab/m400-l3
-- Rama: `feature/m400-l3-lab`.
-- Worktree: `D:/Usuario/Documents/IRP - Civil 3D/irpmx-site-m400-l3-lab`.
-- Base: `30613bd`. Los 12 cambios previos de contacto/Turnstile se copiaron como baseline sin modificar su checkout ni su índice originales; no pertenecen al cambio del laboratorio.
-- `/` conserva la composición original, sus assets y su comportamiento. No se ha desplegado ni modificado producción, DNS, infraestructura o variables.
+El laboratorio comparte la home mediante propiedades opcionales. Incorpora la fotografía proporcionada, un L3 reconstruido en Blender y seguimiento del mouse exclusivamente en PC. El sensor alcanza pitch de escaneo de 90° hacia abajo. La ruta `/` mantiene sus imágenes, composición y política originales.
 
-## Arquitectura
+El usuario descartó expresamente cualquier pago y autorizó crear el modelo con las referencias disponibles. Se abandonó la compra comercial: no se adquirió ningún modelo ni se contactó a proveedores. No hubo despliegue, merge, cambios de DNS ni publicación.
 
-Vinext 1.0.0-beta.2, Vite 8.0.16, React 19.2.8 y TypeScript 5.9.3. Se conservan dependencias y lockfile; no se añadió una librería gráfica.
+## Interacción
 
-`HomePage` comparte literalmente la composición de la home y recibe un `hero?: ReactNode`. La ruta normal utiliza el valor predeterminado. `HomeHero` añade propiedades opcionales `pauseOnEntryIndex`, `imageOverrides` y `renderServiceVisual`, sin importar componentes del laboratorio. El renderizador recibe servicio, atributos de imagen, actividad y pausa manual para admitir una integración posterior sin vincular el video a la pausa automática del carrusel.
+PC significa `(min-width: 981px) and (hover: hover) and (pointer: fine)`.
 
-`LabHomeHero` usa `useSyncExternalStore` con una media query; no depende del user agent y su renderizado servidor es determinista. `M400L3HeroVisual` muestra solamente el poster real. El atributo `data-m400-l3-status="awaiting-licensed-models"` documenta la condición para QA, sin añadir mensajes técnicos a la página.
+- Cada entrada en Topografía pausa automáticamente el carrusel: entrada inicial, vuelta del temporizador, hover, foco y controles.
+- Play libera la pausa de esa visita. Permanecer en la misma especialidad no vuelve a activarla; salir y regresar sí.
+- El movimiento horizontal del mouse dentro del hero controla yaw entre −16° y +16°. El movimiento vertical controla pitch local entre −6° y +90°; positivo significa hacia abajo.
+- El seguimiento usa amortiguación exponencial de 150 ms, sin rebotes. Al dejar el hero retoma suavemente un ciclo de escaneo de 10,8 s con una detención breve a 90°. El tiempo del ciclo se suspende con la misma política que el seguimiento.
+- La pausa automática del carrusel permite la animación. Una pausa manual posterior detiene el reloj y los cambios de orientación. Cambiar de especialidad no cancela la pausa manual.
+- Hover y foco siguen suspendiendo el temporizador del carrusel como en la home.
+- Fuera de Topografía, fuera de pantalla o con pestaña oculta se suspenden los cambios de fotograma.
+- Móviles y tablets táctiles conservan el carrusel original y solo reciben la nueva foto estática. Movimiento reducido también muestra únicamente esa foto.
+- Los controles, enlaces, textos, colores y transiciones se reutilizan. Solo en PC del laboratorio, la fila inferior de especialidades baja 110 px para dejar visible el sensor.
 
-La ruta tiene canonical propio y `noindex, nofollow`, conserva la estructura SEO y no aparece en navegación ni sitemap. No se cambian tracking ni campañas.
+## Modelo editable y fidelidad
 
-## Comportamiento
+El M400 permanece fotográfico y fijo dentro de la composición. Se inspeccionó además el STEP oficial con FreeCAD, pero no se distribuye ni se sustituye el avión de la foto por una reconstrucción aproximada.
 
-PC se define como `(min-width: 981px) and (hover: hover) and (pointer: fine)`.
+El L3 es una reconstrucción visual propia, no CAD de DJI ni un modelo apto para fabricación. Las referencias permiten mejorar la envolvente y piezas visibles, pero no certificar medidas individuales, superficies ocultas, ejes calibrados o el interior del conector E1.
 
-- Cada entrada en Topografía activa una pausa automática, incluido el avance del temporizador, hover, foco, botones y swipe.
-- Play libera esa visita. Seleccionar de nuevo el servicio ya activo no rearma la pausa; salir y volver sí.
-- Elegir otra especialidad elimina únicamente la pausa automática. La pausa manual persiste.
-- Una pausa manual y una pausa de entrada son estados independientes. Un futuro video deberá atender la pausa manual, nunca la pausa de entrada.
-- Hover y foco continúan suspendiendo el temporizador como en la home original. Tras pulsar Play, el avance espera a que ambos salgan del hero.
-- Cambiar de modo de pantalla conserva el servicio actual y la pausa manual. Entrar en modo PC estando en Topografía establece la pausa de entrada.
-- Móviles y tablets táctiles conservan el carrusel original de 4,8 s. Solo cambia la fotografía de Topografía en el hero del laboratorio.
-- Con movimiento reducido permanece la fotografía y se conserva la supresión original del avance automático.
+Detalles modelados: carcasa redondeada de grafito mate, ventana LiDAR de proporción 1,25, cámaras RGB en cavidades rectangulares profundas con ópticas divergentes 45°, anillos y pupilas, ventilación superior rebajada, tapa lateral CFexpress, tornillería, yugo, rodamientos laterales, soporte curvo y motor inclinado de roll. El motor superior y la unión visibles en la fotografía se conservan para evitar duplicaciones.
 
-## Assets realmente utilizados
+Los ejes se separan en `L3_ROOT → L3_YAW → L3_ROLL → L3_PITCH`. Frente −Y, Z arriba. La posición local X +90° produce normal frontal `[0, 0, −1]`, equivalente a pitch DJI −90° de escaneo. Roll permanece neutral; no se añade un balanceo expresivo.
 
-Fuente aportada: `D:/Usuario/Descargas/Imagen de Codex 5 sept 2026, 10_29_53 p.m..jpg`, 3840 × 2160, 322407 bytes.
+Se corrigieron interferencias del primer modelo. El barrido analítico de 0° a 90° con la caja exterior del sensor deja 4,596 mm mínimos frente al travesaño, 5,596 mm frente a la silla posterior y 2,5 mm lateralmente. Elevar el motor de roll deja más de 13 mm frente a la carcasa. Son comprobaciones del modelo propio, no tolerancias del producto real.
 
-SHA-256: `fe6d711a024b451d5c278f08baa8f0022a80bcfa4e0998dfe420d46faa75309f`.
+Fuentes editables, privadas y disponibles localmente:
 
-Coincide byte a byte con la referencia oficial guardada en `reference_dji_20260830/m400_l3_accuracy_overview.jpg`. Representa conjuntamente M400 y L3: no se usa un modelo independiente de ninguno de los dos.
+- Modelo: `D:/Usuario/Documents/IRP - Civil 3D/outputs/m400-l3-lab/l3-model/irp-l3-visual.blend`.
+- Construcción: mismo directorio, `build_l3.py`.
+- Composición y ciclo con curvas Bézier: `D:/Usuario/Documents/IRP - Civil 3D/outputs/m400-l3-lab/animation/m400-l3-animation.blend`.
+- Escena de orientaciones: mismo directorio, `m400-l3-tracking.blend`.
+- Scripts: `compose_animation.py`, `render_tracking.py`, `encode_tracking.py` y `verify_pixels.py`.
+- Manifest de posiciones, recorte y dimensiones: `tracking-manifest.json`.
+- Inspección del STEP: `D:/Usuario/Documents/IRP - Civil 3D/outputs/m400-l3-lab/cad/`.
+- Paquete editable de entrega: `D:/Usuario/Documents/IRP - Civil 3D/outputs/m400-l3-lab/m400-l3-editable.zip`, con escenas, scripts, fotos de composición y este informe. No incluye los renders intermedios ni el STEP pesado.
 
-- Página de origen: https://enterprise.dji.com/zenmuse-l3
-- Archivo oficial: https://www-cdn.djiits.com/dps/0f97e40667ec85821285f23f1f4b82f1.jpg?w=3840&h=2160
-- Procedencia documentada localmente en `reference_dji_20260830/SOURCES.md`.
-- El usuario aportó la imagen para esta prueba local; la procedencia oficial no se presenta como una licencia comercial de los futuros modelos.
+Blender 4.5.13 LTS y FreeCAD 1.1.3 se instalaron de forma portable desde sus fuentes oficiales bajo `tools/m400-l3` del directorio padre. También se usa FFmpeg mediante imageio-ffmpeg 0.6.0. No se alteraron archivos de AutoCAD, Civil 3D ni configuraciones de Autodesk.
 
-Los derivados solo se redimensionaron y codificaron a WebP, calidad 88, sin reconstruir ni modificar hardware:
+## Fotografía, referencias y derechos
+
+La imagen aportada mide 3840 × 2160, 322407 bytes. SHA-256: `fe6d711a024b451d5c278f08baa8f0022a80bcfa4e0998dfe420d46faa75309f`. Coincide con la referencia oficial archivada.
+
+Referencias primarias consultadas:
+
+- [Zenmuse L3, producto y fotografía base](https://enterprise.dji.com/zenmuse-l3).
+- [Fotografía base oficial](https://www-cdn.djiits.com/dps/0f97e40667ec85821285f23f1f4b82f1.jpg?w=3840&h=2160).
+- [Render aislado del sensor](https://www-cdn.djiits.com/dps/f2451dbdc97b9f6c559de05dd1e8c77f.png?w=780&h=600).
+- [Despiece de las cámaras RGB](https://www-cdn.djiits.com/dps/642ec77905a2496b65abd6034ef3c4bf.jpg?w=2400&h=1200).
+- [Especificaciones: dimensiones, ejes ópticos y posiciones de escaneo](https://enterprise.dji.com/zenmuse-l3/specs).
+- [FAQ: compatibilidad y conector específico](https://enterprise.dji.com/zenmuse-l3/faq).
+- [Manual, diagrama de componentes en página 6](https://dl.djicdn.com/downloads/Zenmuse_L3/20251104/Zenmuse_L3_User_Manual_v1.0_en.pdf).
+- [STEP oficial M400](https://dl.djicdn.com/downloads/Matrice_400/DJI_Matrice_400_3D_Model.stp).
+
+Las imágenes y el STEP conservan los derechos de sus titulares. Su disponibilidad pública no se declara como licencia Creative Commons ni autorización comercial. La foto fue aportada por el usuario para esta prueba local; las mallas del L3 se construyeron aquí, sin descargar geometría de un catálogo comercial. No se distribuyen archivos 3D en la web.
+
+Se limpió el fondo oculto por el sensor original mediante edición de imagen. Blender utiliza esa salida solo dentro de una máscara local; fuera de ella conserva la fotografía proporcionada. El prompt, modo, resolución real y ruta de salida se registran en `outputs/m400-l3-lab/animation/imagegen-source.md` del directorio padre. No se utilizó generación de imagen para inventar la geometría del hardware.
+
+El video aportado de 10,048 s se empleó como referencia de asentamientos y lenguaje de movimiento, sin publicar sus fotogramas ni asumir una licencia de redistribución.
+
+## Evaluación del informe de investigación
+
+`D:/Usuario/Descargas/deep-research-report.md` resultó útil para la ruta STEP → FreeCAD → Blender y para separar los ejes del gimbal. No aporta referencias ni cotas suficientes para afirmar que un L3 simplificado sea exacto. Su propuesta de Three.js/R3F no se aplicó: la integración conserva la decisión de prerenderizar, sin instalar un motor 3D en la web.
+
+## Integración y peso
+
+El navegador recibe un atlas de video de 297 poses: 33 filas de pitch, con pasos de 3°, y 9 columnas de yaw, con pasos de 4°. Cada fotograma es independiente para permitir buscar una orientación rápidamente. El archivo dura 9,9 s como contenedor de poses; el ciclo visible de reposo dura 10,8 s y lo controla el componente.
+
+El elemento video permanece pausado de forma nativa. El componente busca el centro del fotograma correspondiente, con una sola búsqueda en curso y conservando el destino más reciente del mouse. Esto permite seguimiento sin depender de autoplay. La pausa manual detiene esas búsquedas.
+
+Se renderiza la composición completa en Blender y FFmpeg recorta la región `[1088, 432, 288, 304]` de la imagen 1920 × 1080. Foto y región animada comparten un plano 16:9 que reproduce el cover y zoom originales. Un borde suave únicamente sobre píxeles estáticos disimula diferencias de compresión.
 
 | Asset | Dimensiones | Bytes |
 | --- | --- | ---: |
-| `public/assets/lab/m400-l3/m400-l3-960.webp` | 960 × 540 | 68938 |
-| `public/assets/lab/m400-l3/m400-l3-1600.webp` | 1600 × 900 | 133870 |
-| `public/assets/lab/m400-l3/m400-l3-2400.webp` | 2400 × 1350 | 225056 |
+| MP4 H.264, seleccionado primero | 288 × 304, 297 cuadros | 1728169 |
+| WebM VP9, alternativa | 288 × 304, 297 cuadros | 3822819 |
+| Poster neutral WebP | 1920 × 1080 | 164338 |
+| Foto estática WebP pequeña | 960 × 540 | 68938 |
+| Foto estática WebP media | 1600 × 900 | 133870 |
+| Foto estática WebP grande | 2400 × 1350 | 225056 |
 
-Se sirven con `srcset`, `sizes`, dimensiones reservadas y decodificación asíncrona. La variante local ajusta el recorte en pantallas estrechas/táctiles para conservar el L3 dentro del encuadre. Permanecen la sombra y los controles superpuestos del hero original.
+Ambos videos cumplen 5 MB y el poster cumple 350 KiB. Los videos solo se montan con capacidad PC, sin movimiento reducido. El HTML servidor no incluye video. No hay audio, foco, captura de eventos ni geometría 3D pública.
 
-## Bloqueo exacto de la animación
+## Validación y aislamiento
 
-Faltan los archivos comerciales descargados, su licencia aplicable y la validación geométrica. Candidatos identificados, NO adquiridos:
+`pnpm verify`: 59 pruebas aprobadas, typecheck y build correctos, lint con cero errores y 22 advertencias existentes/de uso de imágenes optimizadas mediante srcset.
 
-- M400, SKU h3dA309637: https://3dmodels.org/es/3d-models/dji-matrice-400/
-- L3, SKU h3dA321575: https://3dmodels.org/es/3d-models/dji-zenmuse-l3/
-- Condiciones del proveedor: https://3dmodels.org/de/license-terms/
+La prueba de píxeles verifica los 297 renders: los cambios están contenidos en `[1120, 504, 1337, 707]`; todo lo que queda fuera del recorte es idéntico. Se verifica además la normal frontal hacia −Z a 90°.
 
-Se requiere el paquete `.blend` con materiales y recursos incluidos, piezas móviles separadas, L3 completo y conector simple específico hacia E1. Una licencia y precio concretos deben verificarse antes de la compra. No basta con asumir que "Royalty Free" permite el uso previsto.
+QA específico del seguimiento: 15 grupos aprobados, incluyendo extremos decodificados de pitch/yaw, pausa manual, cambio de especialidad, salida de pantalla, evento de visibilidad, breakpoint 980/981, movimiento reducido, ráfaga de eventos, cero solicitudes de video en móviles/tablets, fallos de ambos codecs, alternativa WebM, autoplay bloqueado y carga lenta con cero CLS adicional. La prueba de visibilidad usa un evento controlado del documento; no simula minimizar físicamente Windows.
 
-La comprobación adicional durante la implementación no permitió confirmar el precio de Commercial License: las fichas devolvieron 403 en la consulta web y las versiones indexadas muestran precios base con licencia sin seleccionar. Las fichas anuncian piezas principales separadas y materiales, pero no un rig validado. No se realizó ninguna compra ni contacto con el vendedor.
+Los tests verifican canonical propio, noindex/nofollow, ausencia de enlaces/sitemap al laboratorio y ausencia de recursos experimentales en `/`. La migración a la home sigue siendo independiente.
 
-La revisión debe cubrir frontal, laterales, posterior e inferior; cuatro conjuntos de motor/hélice del M400; tren y cuerpo; ventana LiDAR y dos cámaras RGB del L3; gimbal no ortogonal; montaje y superficies que aparezcan durante los giros. Si el archivo es incorrecto, se requiere una versión corregida; no se completarán piezas imaginadas.
+Los logs y capturas están bajo `irpmx-site-m400-l3-lab/outputs/qa/`. `tracking-results.json` documenta los casos de medios. `browser-results.json` y `browser-run.log` documentan la comparación de ambas rutas a 1440 × 900, 1024 × 1366 táctil y 390 × 844 táctil, teclado, swipe y entradas repetidas del carrusel.
 
-Referencias técnicas: https://enterprise.dji.com/zenmuse-l3/specs y https://enterprise.dji.com/zenmuse-l3/faq.
+La comparación de las tres resoluciones pasó: geometría y textos de las secciones posteriores al hero idénticos entre ambas rutas, sin desbordamiento horizontal ni errores JavaScript. `keyboard-clearance-results.json` confirma Tab/Shift+Tab entre especialidades, Play/Pause mediante Espacio y separación entre el sensor y los controles inferiores.
 
-Después de superar ese bloqueo, la tecnología prevista es Blender para el movimiento articulado y video compuesto MP4 H.264 / WebM VP9 para la web. Así no se publican modelos extraíbles ni se carga un motor 3D. Los archivos 3D y la escena permanecerán privados. El gimbal fotografiado debe sustituirse íntegramente en su parte móvil, evitando duplicaciones; cualquier hardware descubierto exige geometría verificada.
+Los 12 cambios heredados de contacto/Turnstile se conservan fuera del commit del laboratorio. El estado y diferencias finales se guardan en `outputs/git-status.txt` y `outputs/git-diff-stat.txt`.
 
-## Referencia de movimiento, todavía sin implementar
-
-Video analizado: `SaveTwitter.Net_VnQjg-8SaB6CR6yh_(1062p).mp4`, 2012513 bytes, 1920 × 1062, 10,048 s.
-
-SHA-256: `5ad1d715974f9310af59713446df62170b3126d578ed19d4d4a0475927f45f87`.
-
-Se inspeccionaron veinte momentos y sus recortes de cabeza. Se observan inclinaciones pequeñas repetidas, ascensos, descensos más sostenidos y asentamientos. No se observa un gran giro de ida/vuelta ni un cierre exacto de loop. La perspectiva cambiante de la presentación del video no se trasladará a la cámara del producto.
-
-| Tiempo previsto | Adaptación |
-| --- | --- |
-| 0–1,5 s | Descenso leve y elevación suave |
-| 1,5–4,5 s | Inclinación sostenida y recuperación |
-| 4,5–7 s | Correcciones y asentamiento |
-| 7–9,6 s | Nueva inclinación y elevación |
-| 9,6–10,8 s | Retorno añadido a neutral para cerrar el ciclo |
-
-Pitch relativo inicial ±7° y yaw ±3° son parámetros de adaptación pendientes de validar, no mediciones del video. Se mantendrá cámara fija, cuerpo estable, Bézier con aceleración y asentamiento, sin rebotes ni roll expresivo. Elaya se consultó como referencia metodológica de easing y rendimiento, sin adoptar rediseños: https://github.com/elayadesign/ai-design-skills/blob/main/skills/landing-page-design/SKILL.md.
-
-## Validación
-
-`pnpm verify` pasó: lint sin errores (21 advertencias `no-img-element`), typecheck correcto, build correcto y 57 tests aprobados.
-
-Las pruebas de HTML verifican estado 200, noindex/nofollow, canonical separado, ausencia del visual experimental en `/`, ausencia de enlaces al lab y sitemap sin laboratorio. El HTML de las secciones posteriores al hero y el footer coincide exactamente entre rutas.
-
-La extracción de `HomePage` se comparó con el código original y conserva literalmente su composición. El reducer se probó con visitas repetidas, Play, selección del servicio activo, pausa manual, cambios de política de pantalla y comportamiento predeterminado.
-
-QA de navegador, con Chrome y perfiles separados de PC y dispositivos táctiles:
-
-- PC 1440 × 900: pausa inicial, Play, ciclo completo, nueva pausa al regresar, hover, persistencia de pausa manual y cambio de tamaño sin perder el servicio.
-- Tablet táctil 1024 × 1366 y móvil táctil 390 × 844: ciclo automático original, paso por Topografía sin pausa y nueva imagen.
-- Swipe táctil nativo en móvil: cambio de servicio correcto.
-- Movimiento reducido: fotografía estática y sin avance automático.
-- Sin excepciones de JavaScript ni desbordamiento horizontal en los perfiles probados.
-- Igualdad exacta de geometría y textos de las secciones compartidas y footer en los tres tamaños.
-
-Capturas y resultados se encuentran en `outputs/qa/`; `comparison.jpg` reúne las vistas de ambas rutas. Las capturas se pausaron deliberadamente en Topografía para compararlas; ese estado de captura no representa la configuración predeterminada de móviles/tablets.
-
-El log completo de los comandos está en `outputs/verify.log`. Los casos de reproducción, fallo de codec, visibilidad del video, límites de GPU y peso del video quedan pendientes hasta existir un render autorizado. No se afirma que haya una animación articulada funcionando.
-
-## Archivos y siguiente iteración
-
-Creados: `HomePage.tsx`, `hero-playback.ts`, los cuatro archivos bajo `app/lab/m400-l3`, tres imágenes WebP y este informe.
-
-Modificados por el laboratorio: `app/page.tsx`, `app/components/HomeHero.tsx` y `tests/rendered-html.test.mjs`. No se modifican los estilos globales ni `app/data.ts` como parte del laboratorio.
-
-Los cambios heredados de contacto se distinguen en el estado Git y permanecen fuera del commit del laboratorio. La entrega añade `outputs/git-status.txt`, `outputs/git-diff-stat.txt` y `outputs/lab-commit-stat.txt` para dejar constancia del estado final.
-
-La siguiente iteración comienza con los modelos y licencias verificados; continúa con render, poster neutral coincidente, reproducción solo en PC, suspensión por visibilidad/pausa manual y pruebas del video. El layout y los controles superpuestos deben preservarse al ajustar el encuadre final. La migración a `/` requiere una tarea y aprobación independientes.
+La auditoría final confirma igualdad de los 12 archivos de contacto entre ambos checkouts y del patch original completo respecto al respaldo inicial. SHA-256 del patch original preservado: `96d22fad6139c30595d24aeb624485aa6cd363e2c46b50e08190e9c3dc3d8f5e`.

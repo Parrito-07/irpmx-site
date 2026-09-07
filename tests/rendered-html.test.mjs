@@ -13,10 +13,45 @@ import {
 import { normalizeFacebookPost } from "../app/api/facebook/posts/privacy.ts";
 import { getHorizontalSwipeDirection } from "../app/lib/gesture.ts";
 import { heroPlaybackReducer, initialHeroPlayback } from "../app/lib/hero-playback.ts";
+import { pointerOrientation, orientationFrame, frameTime, easeOrientation, idleOrientation } from "../app/lab/m400-l3/tracking.ts";
 
 const selectHeroSlide = (state, index) => heroPlaybackReducer(state, { type: "select", index, count: 4 });
 const toggleHero = (state) => heroPlaybackReducer(state, { type: "toggle" });
 const setEntryPolicy = (state, index) => heroPlaybackReducer(state, { type: "policy", index });
+
+test("ships bounded prerendered lab media without distributing 3D geometry", async () => {
+  const assetDirectory = new URL("../public/assets/lab/m400-l3/", import.meta.url);
+  const names = await readdir(assetDirectory);
+  assert.ok(!names.some((name) => /\.(blend|glb|gltf|obj|fbx|stp|step)$/i.test(name)));
+  const mp4 = await readFile(new URL("m400-l3-tracking.mp4", assetDirectory));
+  const webm = await readFile(new URL("m400-l3-tracking.webm", assetDirectory));
+  const poster = await readFile(new URL("m400-l3-neutral.webp", assetDirectory));
+  assert.equal(mp4.subarray(4, 8).toString(), "ftyp");
+  assert.equal(webm.subarray(0, 4).toString("hex"), "1a45dfa3");
+  assert.equal(poster.subarray(8, 12).toString(), "WEBP");
+  for (const clip of [mp4, webm]) assert.ok(clip.length > 10000 && clip.length <= 5000000);
+  assert.ok(poster.length <= 350 * 1024);
+});
+
+test("maps the mouse to bounded independent yaw and downward scan frames", () => {
+  assert.deepEqual(pointerOrientation(.5, 1), { pitch: 90, yaw: 0 });
+  assert.deepEqual(pointerOrientation(-10, -10), { pitch: -6, yaw: -16 });
+  assert.deepEqual(pointerOrientation(10, 10), { pitch: 90, yaw: 16 });
+  assert.equal(orientationFrame({ pitch: 0, yaw: 0 }), 22);
+  assert.equal(orientationFrame({ pitch: 90, yaw: 0 }), 292);
+  assert.equal(orientationFrame(pointerOrientation(1, 1)), 296);
+  assert.ok(frameTime(296) < 297 / 30, "last seek stays inside the asset duration");
+  assert.ok(frameTime(0) > 0, "seek inside frames, away from decode boundaries");
+  let current = { pitch: 0, yaw: 0 };
+  for (let i = 0; i < 100; i++) {
+    current = easeOrientation(current, { pitch: 90, yaw: -16 }, 16);
+    assert.ok(current.pitch >= 0 && current.pitch <= 90);
+    assert.ok(current.yaw >= -16 && current.yaw <= 0);
+  }
+  assert.ok(current.pitch > 89.99);
+  assert.equal(idleOrientation(5000).pitch, 90);
+  assert.deepEqual(idleOrientation(0), idleOrientation(10800));
+});
 
 test("holds every desktop Topografía entry, but Play releases the current visit", () => {
   let state = setEntryPolicy(initialHeroPlayback, 0);
@@ -173,9 +208,9 @@ test("the isolated M400 L3 lab has its own SEO and leaves the home and shared se
   assert.match(getCanonical(labHtml), /\/lab\/m400-l3$/);
   assert.equal(new URL(getCanonical(homeHtml)).href, "https://irpmx.com/");
   assert.match(labHtml, /assets\/lab\/m400-l3\/m400-l3-2400\.webp/);
-  assert.match(labHtml, /awaiting-licensed-models/);
-  assert.doesNotMatch(labHtml, /<video\b/i, "no fabricated or unlicensed animation is served");
-  assert.doesNotMatch(homeHtml, /assets\/lab\/m400-l3|awaiting-licensed-models/);
+  assert.match(labHtml, /data-m400-l3-status="static-photo"/);
+  assert.doesNotMatch(labHtml, /<video\b/i, "server HTML must not request video before desktop capability is known");
+  assert.doesNotMatch(homeHtml, /assets\/lab\/m400-l3|data-m400-l3-status/);
   assert.doesNotMatch(labHtml, /<a\b[^>]*href=["'][^"']*\/lab\/m400-l3["']/i);
   const tail = (html) => {
     const start = html.indexOf('<section class="section">');

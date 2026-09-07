@@ -2,6 +2,70 @@
   pointer-events: none;
 }
 
+/* Keep the existing links and float treatment, with clearance around the L3. */
+@media (min-width: 981px) and (hover: hover) and (pointer: fine) {
+  .labHero :global(.service-position-3) {
+    bottom: calc(5% - 110px);
+  }
+
+  .labHero :global(.service-position-4) {
+    bottom: calc(7% - 110px);
+  }
+}
+
+.visual {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.025);
+  transition: opacity 900ms ease, transform 6200ms ease;
+  pointer-events: none;
+}
+
+.visual:global(.active) {
+  opacity: 1;
+  transform: scale(1.075);
+}
+
+.plane {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+}
+
+.visual .videoPoster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 1;
+  transform: none;
+  transition: none;
+  pointer-events: none;
+}
+
+.visual .video {
+  position: absolute;
+  left: 56.66666667%;
+  top: 40%;
+  width: 15%;
+  height: 28.14814815%;
+  object-fit: fill;
+  opacity: 0;
+  pointer-events: none;
+  /* Fade only the static perimeter to hide codec chroma differences. */
+  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+  mask-composite: intersect;
+}
+
+.visual .video.ready {
+  opacity: 1;
+}
+
 /* Preserve the existing cover layout while keeping the L3 in the crop. */
 @media (max-width: 980px), (pointer: coarse) {
   .poster {
