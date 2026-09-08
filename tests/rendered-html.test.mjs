@@ -13,7 +13,8 @@ import {
 import { normalizeFacebookPost } from "../app/api/facebook/posts/privacy.ts";
 import { getHorizontalSwipeDirection } from "../app/lib/gesture.ts";
 import { heroPlaybackReducer, initialHeroPlayback } from "../app/lib/hero-playback.ts";
-import { pointerOrientation, orientationFrame, frameTime, easeOrientation, idleOrientation } from "../app/lab/m400-l3/tracking.ts";
+import { pointerOrientation, orientationFrame, orientationSamples, trackingGrid, dampOrientation, restOrientation, windowPosition, cameraCalibration } from "../app/lab/m400-l3/tracking.ts";
+import { PoseFrameBank } from "../app/lab/m400-l3/frame-bank.ts";
 
 const selectHeroSlide = (state, index) => heroPlaybackReducer(state, { type: "select", index, count: 4 });
 const toggleHero = (state) => heroPlaybackReducer(state, { type: "toggle" });
@@ -23,34 +24,99 @@ test("ships bounded prerendered lab media without distributing 3D geometry", asy
   const assetDirectory = new URL("../public/assets/lab/m400-l3/", import.meta.url);
   const names = await readdir(assetDirectory);
   assert.ok(!names.some((name) => /\.(blend|glb|gltf|obj|fbx|stp|step)$/i.test(name)));
-  const mp4 = await readFile(new URL("m400-l3-tracking.mp4", assetDirectory));
-  const webm = await readFile(new URL("m400-l3-tracking.webm", assetDirectory));
   const poster = await readFile(new URL("m400-l3-neutral.webp", assetDirectory));
-  assert.equal(mp4.subarray(4, 8).toString(), "ftyp");
-  assert.equal(webm.subarray(0, 4).toString("hex"), "1a45dfa3");
   assert.equal(poster.subarray(8, 12).toString(), "WEBP");
-  for (const clip of [mp4, webm]) assert.ok(clip.length > 10000 && clip.length <= 5000000);
+  const rows = await readdir(new URL("poses-v4/", assetDirectory));
+  assert.equal(rows.length, trackingGrid.rows);
+  let total = 0;
+  for (let row = 0; row < trackingGrid.rows; row++) {
+    const strip = await readFile(new URL(`poses-v4/row-${String(row).padStart(2, "0")}.webp`, assetDirectory));
+    assert.equal(strip.subarray(8, 12).toString(), "WEBP");
+    total += strip.length;
+  }
+  assert.ok(total > 10000 && total <= 5000000);
   assert.ok(poster.length <= 350 * 1024);
 });
 
-test("maps the mouse to bounded independent yaw and downward scan frames", () => {
-  assert.deepEqual(pointerOrientation(.5, 1), { pitch: 90, yaw: 0 });
-  assert.deepEqual(pointerOrientation(-10, -10), { pitch: -6, yaw: -16 });
-  assert.deepEqual(pointerOrientation(10, 10), { pitch: 90, yaw: 16 });
-  assert.equal(orientationFrame({ pitch: 0, yaw: 0 }), 22);
-  assert.equal(orientationFrame({ pitch: 90, yaw: 0 }), 292);
-  assert.equal(orientationFrame(pointerOrientation(1, 1)), 296);
-  assert.ok(frameTime(296) < 297 / 30, "last seek stays inside the asset duration");
-  assert.ok(frameTime(0) > 0, "seek inside frames, away from decode boundaries");
-  let current = { pitch: 0, yaw: 0 };
-  for (let i = 0; i < 100; i++) {
-    current = easeOrientation(current, { pitch: 90, yaw: -16 }, 16);
-    assert.ok(current.pitch >= 0 && current.pitch <= 90);
-    assert.ok(current.yaw >= -16 && current.yaw <= 0);
+test("aims the large window at the cursor instead of assigning downward pitch to the page centre", () => {
+  const centre = pointerOrientation(.5, .5);
+  assert.ok(centre.pitch > 0 && centre.pitch < 10);
+  assert.ok(centre.yaw > 10 && centre.yaw < 20);
+  assert.equal(pointerOrientation(.5, 1, 1).pitch, 90);
+  assert.ok(pointerOrientation(.5, .85).pitch < 40, "ordinary lower points must not trigger the ground scan");
+  assert.equal(orientationFrame({ pitch: 0, yaw: 0 }), 206);
+  assert.equal(orientationFrame({ pitch: 90, yaw: 72 }), 974);
+  assert.deepEqual(windowPosition({ pitch: 0, yaw: 0 }), [0, -.0925, -.115]);
+  for (const x of [.035, .2, .5, .8, .965]) for (const y of [.15, .3, .5, .7, .85]) {
+    const pose = pointerOrientation(x, y), centre = windowPosition(pose), rad = Math.PI / 180;
+    assert.ok(pose.pitch >= -24 && pose.pitch <= 90 && pose.yaw >= -24 && pose.yaw <= 72);
+    const dx = (x - cameraCalibration.window[0]) * 2.13, dy = (cameraCalibration.window[1] - y) * 2.13 * 9 / 16;
+    const target = [0, -.0925, -.115].map((v, i) => v + cameraCalibration.right[i] * dx + cameraCalibration.up[i] * dy + cameraCalibration.towardCamera[i] - centre[i]);
+    const length = Math.hypot(...target), p = pose.pitch * rad, a = pose.yaw * rad;
+    const normal = [Math.sin(a) * Math.cos(p), -Math.cos(a) * Math.cos(p), -Math.sin(p)];
+    const cosine = normal.reduce((sum, v, i) => sum + v * target[i] / length, 0);
+    assert.ok(Math.acos(Math.min(1, cosine)) / rad < .01, "optical normal must point at the projected cursor");
   }
-  assert.ok(current.pitch > 89.99);
-  assert.equal(idleOrientation(5000).pitch, 90);
-  assert.deepEqual(idleOrientation(0), idleOrientation(10800));
+});
+
+test("critical damping follows promptly with continuous velocity and equal wall-clock response", () => {
+  let current = { pose: { ...restOrientation }, velocity: { pitch: 0, yaw: 0 } };
+  for (let i = 0; i < 100; i++) {
+    current = dampOrientation(current, { pitch: 90, yaw: -24 }, 16);
+    assert.ok(current.pose.pitch >= 0 && current.pose.pitch <= 90);
+    assert.ok(current.pose.yaw >= -24 && current.pose.yaw <= restOrientation.yaw);
+  }
+  assert.ok(current.pose.pitch > 89.99);
+  const responses = [20, 30, 60].map(fps => {
+    let motion = { pose: { pitch: 0, yaw: 0 }, velocity: { pitch: 0, yaw: 0 } };
+    for (let i = 0; i < fps / 2; i++) motion = dampOrientation(motion, { pitch: 50, yaw: 60 }, 1000 / fps);
+    return motion;
+  });
+  for (const response of responses) assert.ok(Math.abs(response.pose.pitch - responses[0].pose.pitch) < 1e-8);
+});
+
+test("pose blending reconstructs continuous independent axes across every cell boundary", () => {
+  for (let pitch = -24; pitch <= 90; pitch += .37) {
+    for (let yaw = -24; yaw <= 72; yaw += .43) {
+      const samples = orientationSamples({ pitch, yaw });
+      assert.ok(samples.length >= 1 && samples.length <= 4);
+      assert.ok(Math.abs(samples.reduce((sum, s) => sum + s.weight, 0) - 1) < 1e-6);
+      assert.ok(Math.abs(samples.reduce((sum, s) => sum + s.weight * (-24 + s.row * 3), 0) - pitch) < 1e-5);
+      assert.ok(Math.abs(samples.reduce((sum, s) => sum + s.weight * (-24 + s.column * 4), 0) - yaw) < 1e-5);
+    }
+  }
+  assert.deepEqual(orientationSamples({ pitch: 90, yaw: 72 }), [{ row: 38, column: 24, weight: 1 }]);
+});
+
+test("pose cache bounds decoded memory and closes images including late decodes after disposal", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalDecode = globalThis.createImageBitmap;
+  let closed = 0, fetched = 0, finishDecode;
+  globalThis.fetch = async () => { fetched++; return { ok: true, blob: async () => new Blob() }; };
+  globalThis.createImageBitmap = async () => ({ width: 6800, height: 264, close() { closed++; } });
+  const bank = new PoseFrameBank();
+  try {
+    const pending = bank.ensure([8]);
+    assert.equal(fetched, 0, "inactive bank must not start downloads");
+    bank.setRunning(true);
+    await pending;
+    await bank.ensure([8]);
+    assert.equal(fetched, 1, "same row shares the compressed asset");
+    for (let row = 9; row < 20; row++) await bank.ensure([row]);
+    assert.equal(bank.decodedRows, 4);
+    assert.equal(closed, 8);
+    globalThis.createImageBitmap = () => new Promise(resolve => { finishDecode = resolve; });
+    const late = bank.ensure([25]);
+    while (!finishDecode) await new Promise(resolve => setImmediate(resolve));
+    bank.dispose();
+    finishDecode({ width: 6800, height: 264, close() { closed++; } });
+    await late;
+    assert.equal(bank.decodedRows, 0);
+    assert.equal(closed, 13);
+    await assert.rejects(bank.ensure([0]), { name: "AbortError" });
+  } finally {
+    bank.dispose(); globalThis.fetch = originalFetch; globalThis.createImageBitmap = originalDecode;
+  }
 });
 
 test("holds every desktop Topografía entry, but Play releases the current visit", () => {

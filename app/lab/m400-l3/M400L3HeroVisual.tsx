@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ImgHTMLAttributes } from "react";
-import { easeOrientation, frameTime, idleOrientation, orientationFrame, pointerOrientation, type Orientation } from "./tracking";
+import { dampOrientation, restOrientation, orientationSamples, pointerOrientation, trackingGrid, type Orientation } from "./tracking";
+import { PoseFrameBank } from "./frame-bank";
 import styles from "./m400-l3.module.css";
 
 export const M400_L3_POSTER = "/assets/lab/m400-l3/m400-l3-2400.webp";
@@ -41,15 +42,20 @@ function DesktopVisual({ imageProps, active, manuallyPaused }: VisualProps) {
   const tabVisible = useSyncExternalStore(subscribeVisibility, () => document.visibilityState === "visible", () => false);
   const visualRef = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const orientation = useRef<Orientation>({ pitch: 0, yaw: 0 });
-  const pointer = useRef<Orientation | null>(null);
-  const elapsed = useRef(0);
-  const displayedFrame = useRef(-1);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const bankRef = useRef<PoseFrameBank | null>(null);
+  const orientation = useRef<Orientation>(restOrientation);
+  const velocity = useRef<Orientation>({ pitch: 0, yaw: 0 });
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   const [inView, setInView] = useState(false);
-  const [metadata, setMetadata] = useState(false);
   const [hasFrame, setHasFrame] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const bank = new PoseFrameBank();
+    bankRef.current = bank;
+    return () => { bank.dispose(); bankRef.current = null; };
+  }, []);
 
   useEffect(() => {
     const visual = visualRef.current;
@@ -75,8 +81,7 @@ function DesktopVisual({ imageProps, active, manuallyPaused }: VisualProps) {
     const move = (event: Event) => {
       const mouse = event as PointerEvent;
       if (mouse.pointerType !== "mouse") return;
-      const bounds = hero.getBoundingClientRect();
-      pointer.current = pointerOrientation((mouse.clientX - bounds.left) / bounds.width, (mouse.clientY - bounds.top) / bounds.height);
+      pointer.current = { x: mouse.clientX, y: mouse.clientY };
     };
     const leave = () => { pointer.current = null; };
     hero.addEventListener("pointermove", move, { passive: true });
@@ -84,40 +89,75 @@ function DesktopVisual({ imageProps, active, manuallyPaused }: VisualProps) {
     return () => { hero.removeEventListener("pointermove", move); hero.removeEventListener("pointerleave", leave); pointer.current = null; };
   }, []);
 
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video && active && inView && !failed && video.readyState === 0) video.load();
-  }, [active, inView, failed]);
-
-  // This video is an all-keyframe orientation atlas, always natively paused.
+  // Mix adjacent Blender poses continuously on both axes, without video seeks.
   // Entry holds affect only the carousel. Manual pause stops the tracking clock.
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !active || manuallyPaused || !inView || !tabVisible || failed || !metadata) return;
+    const canvas = canvasRef.current;
+    const bank = bankRef.current;
+    const hero = visualRef.current?.closest(".home-hero");
+    const planeElement = planeRef.current;
+    if (!canvas || !bank || !hero || !planeElement || !active || manuallyPaused || !inView || !tabVisible || failed) return;
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) return;
     let cancelled = false;
     let raf = 0;
     let last = 0;
-    let pendingFrame = -1;
-    let requestedFrame = -1;
-    const commitFrame = () => {
-      if (cancelled || video.seeking || requestedFrame < 0) return;
-      displayedFrame.current = requestedFrame;
-      visualRef.current?.setAttribute("data-m400-l3-frame", String(requestedFrame));
-      setHasFrame(true);
+    let waiting = "";
+    let drawn = false;
+    let warmed = false;
+    let drawCount = 0;
+    const request = (rows: number[]) => {
+      const key = rows.join(",");
+      if (waiting === key) return;
+      waiting = key;
+      void bank.ensure(rows).catch(() => { if (!cancelled) setFailed(true); }).finally(() => { if (waiting === key) waiting = ""; });
     };
-    video.addEventListener("seeked", commitFrame);
+    request([...new Set(orientationSamples(orientation.current).map(sample => sample.row))]);
+    bank.setRunning(true);
     const tick = (now: number) => {
       if (cancelled) return;
       const delta = last ? Math.min(now - last, 64) : 0;
       last = now;
-      elapsed.current += delta;
-      const target = pointer.current ?? idleOrientation(elapsed.current);
-      orientation.current = easeOrientation(orientation.current, target, delta);
-      pendingFrame = orientationFrame(orientation.current);
-      // At most one seek in flight; the next tick uses the newest mouse target.
-      if (!video.seeking && pendingFrame !== displayedFrame.current) {
-        requestedFrame = pendingFrame;
-        video.currentTime = frameTime(requestedFrame);
+      let target = restOrientation;
+      if (pointer.current) {
+        // Reproject even with a stationary mouse while the original hero zooms.
+        const bounds = hero.getBoundingClientRect(), plane = planeElement.getBoundingClientRect();
+        const top = Math.max(bounds.top, document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0);
+        const bottom = Math.min(bounds.bottom, window.innerHeight);
+        const { x, y } = pointer.current;
+        const heroY = (y - top) / Math.max(1, bottom - top);
+        target = pointerOrientation((x - plane.left) / plane.width, (y - plane.top) / plane.height, (heroY - .90) / .095);
+      }
+      const motion = dampOrientation({ pose: orientation.current, velocity: velocity.current }, target, delta);
+      const candidate = drawn ? motion.pose : orientation.current;
+      const samples = orientationSamples(candidate);
+      const rows = [...new Set(samples.map(sample => sample.row))];
+      const images = samples.map(sample => bank.get(sample.row));
+      if (images.every(image => image !== undefined)) {
+        let accumulated = 0;
+        samples.forEach((sample, index) => {
+          // Normalized source-over gives an exact convex blend of opaque tiles.
+          context.globalAlpha = sample.weight / (accumulated + sample.weight);
+          context.drawImage(images[index]!, sample.column * trackingGrid.tileWidth, 0, trackingGrid.tileWidth, trackingGrid.tileHeight, 0, 0, canvas.width, canvas.height);
+          accumulated += sample.weight;
+        });
+        context.globalAlpha = 1;
+        orientation.current = candidate;
+        if (drawn) velocity.current = motion.velocity;
+        if (!drawn) { setHasFrame(true); drawn = true; }
+        const visual = visualRef.current;
+        if (visual) {
+          visual.dataset.m400L3Pitch = candidate.pitch.toFixed(4);
+          visual.dataset.m400L3Yaw = candidate.yaw.toFixed(4);
+          visual.dataset.m400L3Draws = String(++drawCount);
+          visual.dataset.m400L3DecodedRows = String(bank.decodedRows);
+          visual.dataset.m400L3TargetPitch = target.pitch.toFixed(4);
+          visual.dataset.m400L3TargetYaw = target.yaw.toFixed(4);
+        }
+        if (!warmed) { bank.warmCompressedRows(); warmed = true; }
+      } else {
+        // Hold the last visible pose until the next rows are decoded.
+        request(rows);
       }
       raf = requestAnimationFrame(tick);
     };
@@ -125,23 +165,17 @@ function DesktopVisual({ imageProps, active, manuallyPaused }: VisualProps) {
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
-      video.removeEventListener("seeked", commitFrame);
-      video.pause();
+      bank.setRunning(false);
     };
-  }, [active, manuallyPaused, inView, tabVisible, failed, metadata]);
+  }, [active, manuallyPaused, inView, tabVisible, failed]);
 
   return (
     <div ref={visualRef} className={`${styles.visual} ${imageProps.className ?? ""}`} aria-hidden="true"
-      data-m400-l3-status={failed ? "poster-fallback" : hasFrame ? "video-ready" : "poster-loading"}>
+      data-m400-l3-status={failed ? "poster-fallback" : hasFrame ? "canvas-ready" : "poster-loading"}>
       <div ref={planeRef} className={styles.plane}>
         <img src={neutralPoster} width={1920} height={1080} alt="" className={styles.videoPoster} decoding="async" fetchPriority="high" draggable={false} />
-        <video ref={videoRef} className={`${styles.video} ${hasFrame && !failed ? styles.ready : ""}`}
-          width={288} height={304} muted playsInline preload="none" tabIndex={-1} disablePictureInPicture disableRemotePlayback
-          onLoadedMetadata={() => { displayedFrame.current = -1; setMetadata(true); }}
-          onError={(event) => { if (event.target === event.currentTarget) setFailed(true); }}>
-          <source src="/assets/lab/m400-l3/m400-l3-tracking.mp4" type="video/mp4" />
-          <source src="/assets/lab/m400-l3/m400-l3-tracking.webm" type="video/webm" onError={() => setFailed(true)} />
-        </video>
+        <canvas ref={canvasRef} className={`${styles.canvas} ${hasFrame && !failed ? styles.ready : ""}`}
+          width={trackingGrid.tileWidth} height={trackingGrid.tileHeight} />
       </div>
     </div>
   );

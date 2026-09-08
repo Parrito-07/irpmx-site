@@ -48,21 +48,21 @@
   pointer-events: none;
 }
 
-.visual .video {
+.visual .canvas {
   position: absolute;
   left: 56.66666667%;
-  top: 40%;
-  width: 15%;
-  height: 28.14814815%;
+  top: 42.96296296%;
+  width: 14.16666667%;
+  height: 24.44444444%;
   object-fit: fill;
   opacity: 0;
   pointer-events: none;
-  /* Fade only the static perimeter to hide codec chroma differences. */
+  /* Fade only the static perimeter to hide compression differences. */
   mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
   mask-composite: intersect;
 }
 
-.visual .video.ready {
+.visual .canvas.ready {
   opacity: 1;
 }
 
