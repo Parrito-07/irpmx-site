@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ImgHTMLAttributes } from "react";
-import { dampOrientation, restOrientation, orientationSamples, pointerOrientation, trackingGrid, type Orientation } from "./tracking";
+import { alignmentGrid, dampOrientation, restOrientation, orientationSamples, pointerOrientation, trackingGrid, type Orientation } from "./tracking";
 import { PoseFrameBank } from "./frame-bank";
+import { PoseRenderer, type AlignedPoseRow } from "./pose-renderer";
 import styles from "./m400-l3.module.css";
 
 export const M400_L3_POSTER = "/assets/lab/m400-l3/m400-l3-2400.webp";
@@ -44,6 +45,7 @@ function DesktopVisual({ imageProps, active, manuallyPaused }: VisualProps) {
   const planeRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bankRef = useRef<PoseFrameBank | null>(null);
+  const rendererRef = useRef<PoseRenderer | null>(null);
   const orientation = useRef<Orientation>(restOrientation);
   const velocity = useRef<Orientation>({ pitch: 0, yaw: 0 });
   const pointer = useRef<{ x: number; y: number } | null>(null);
@@ -52,9 +54,16 @@ function DesktopVisual({ imageProps, active, manuallyPaused }: VisualProps) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const bank = new PoseFrameBank();
+    const bank = new PoseFrameBank(true);
     bankRef.current = bank;
-    return () => { bank.dispose(); bankRef.current = null; };
+    const canvas = canvasRef.current;
+    const lost = (event: Event) => { event.preventDefault(); setFailed(true); };
+    canvas?.addEventListener("webglcontextlost", lost);
+    return () => {
+      bank.dispose(); bankRef.current = null;
+      rendererRef.current?.dispose(); rendererRef.current = null;
+      canvas?.removeEventListener("webglcontextlost", lost);
+    };
   }, []);
 
   useEffect(() => {
@@ -89,7 +98,7 @@ function DesktopVisual({ imageProps, active, manuallyPaused }: VisualProps) {
     return () => { hero.removeEventListener("pointermove", move); hero.removeEventListener("pointerleave", leave); pointer.current = null; };
   }, []);
 
-  // Mix adjacent Blender poses continuously on both axes, without video seeks.
+  // Align adjacent Blender poses before mixing, so slow movement keeps sharp edges.
   // Entry holds affect only the carousel. Manual pause stops the tracking clock.
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -97,8 +106,6 @@ function DesktopVisual({ imageProps, active, manuallyPaused }: VisualProps) {
     const hero = visualRef.current?.closest(".home-hero");
     const planeElement = planeRef.current;
     if (!canvas || !bank || !hero || !planeElement || !active || manuallyPaused || !inView || !tabVisible || failed) return;
-    const context = canvas.getContext("2d", { alpha: false });
-    if (!context) return;
     let cancelled = false;
     let raf = 0;
     let last = 0;
@@ -132,16 +139,15 @@ function DesktopVisual({ imageProps, active, manuallyPaused }: VisualProps) {
       const candidate = drawn ? motion.pose : orientation.current;
       const samples = orientationSamples(candidate);
       const rows = [...new Set(samples.map(sample => sample.row))];
-      const images = samples.map(sample => bank.get(sample.row));
-      if (images.every(image => image !== undefined)) {
-        let accumulated = 0;
-        samples.forEach((sample, index) => {
-          // Normalized source-over gives an exact convex blend of opaque tiles.
-          context.globalAlpha = sample.weight / (accumulated + sample.weight);
-          context.drawImage(images[index]!, sample.column * trackingGrid.tileWidth, 0, trackingGrid.tileWidth, trackingGrid.tileHeight, 0, 0, canvas.width, canvas.height);
-          accumulated += sample.weight;
-        });
-        context.globalAlpha = 1;
+      const decoded = new Map<number, AlignedPoseRow>();
+      for (const row of rows) { const pair = bank.getAligned(row); if (pair) decoded.set(row, pair); }
+      if (decoded.size === rows.length) {
+        try {
+          rendererRef.current ??= new PoseRenderer(canvas, alignmentGrid.scale);
+          rendererRef.current.draw(candidate, samples, decoded);
+        } catch {
+          setFailed(true); bank.setRunning(false); return;
+        }
         orientation.current = candidate;
         if (drawn) velocity.current = motion.velocity;
         if (!drawn) { setHasFrame(true); drawn = true; }

@@ -35,6 +35,15 @@ test("ships bounded prerendered lab media without distributing 3D geometry", asy
     total += strip.length;
   }
   assert.ok(total > 10000 && total <= 5000000);
+  const fields = await readdir(new URL("alignment-v5/", assetDirectory));
+  assert.equal(fields.length, trackingGrid.rows);
+  let alignmentBytes = 0;
+  for (let row = 0; row < trackingGrid.rows; row++) {
+    const field = await readFile(new URL(`alignment-v5/row-${String(row).padStart(2, "0")}.webp`, assetDirectory));
+    assert.equal(field.subarray(8, 12).toString(), "WEBP");
+    alignmentBytes += field.length;
+  }
+  assert.ok(alignmentBytes > 1000 && alignmentBytes <= 2500000, "alignment fields remain compact raster assets");
   assert.ok(poster.length <= 350 * 1024);
 });
 
@@ -117,6 +126,55 @@ test("pose cache bounds decoded memory and closes images including late decodes 
   } finally {
     bank.dispose(); globalThis.fetch = originalFetch; globalThis.createImageBitmap = originalDecode;
   }
+});
+
+test("aligned pose cache decodes fields as data and closes both resources on eviction", async () => {
+  const originalFetch = globalThis.fetch, originalDecode = globalThis.createImageBitmap;
+  let fetched = 0, closed = 0;
+  const options = [];
+  globalThis.fetch = async url => {
+    fetched++;
+    return { ok: true, blob: async () => new Blob([String(url)]) };
+  };
+  globalThis.createImageBitmap = async (blob, decodeOptions) => {
+    const flow = (await blob.text()).includes("alignment-v5");
+    if (flow) options.push(decodeOptions);
+    return { width: flow ? 1700 : 6800, height: flow ? 66 : 264, close() { closed++; } };
+  };
+  const bank = new PoseFrameBank(true);
+  try {
+    bank.setRunning(true);
+    await bank.ensure([10, 11]);
+    const first = bank.getAligned(10);
+    assert.ok(first?.image && first?.flow);
+    assert.equal(bank.getAligned(10), first, "stable row identity avoids needless GPU uploads");
+    await bank.ensure([10]);
+    assert.equal(fetched, 4);
+    for (let row = 12; row < 17; row++) await bank.ensure([row]);
+    assert.equal(bank.decodedRows, 4);
+    assert.equal(closed, 6);
+    assert.ok(options.every(value => value.premultiplyAlpha === "none" && value.colorSpaceConversion === "none"));
+    bank.dispose();
+    assert.equal(closed, 14);
+  } finally { bank.dispose(); globalThis.fetch = originalFetch; globalThis.createImageBitmap = originalDecode; }
+});
+
+test("a failed alignment decode releases its color partner and never exposes an incomplete row", async () => {
+  const originalFetch = globalThis.fetch, originalDecode = globalThis.createImageBitmap;
+  let closed = 0;
+  globalThis.fetch = async url => ({ ok: true, blob: async () => new Blob([String(url)]) });
+  globalThis.createImageBitmap = async blob => {
+    if ((await blob.text()).includes("alignment-v5")) throw new Error("Invalid field");
+    return { width: 6800, height: 264, close() { closed++; } };
+  };
+  const bank = new PoseFrameBank(true);
+  try {
+    bank.setRunning(true);
+    await assert.rejects(bank.ensure([11]), /Invalid field/);
+    assert.equal(bank.getAligned(11), undefined);
+    assert.equal(bank.decodedRows, 0);
+    assert.equal(closed, 1);
+  } finally { bank.dispose(); globalThis.fetch = originalFetch; globalThis.createImageBitmap = originalDecode; }
 });
 
 test("holds every desktop Topografía entry, but Play releases the current visit", () => {

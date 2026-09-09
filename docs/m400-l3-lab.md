@@ -1,6 +1,6 @@
 # Laboratorio M400 + L3 — seguimiento del mouse
 
-Actualizado el 8 de septiembre de 2026 (revisión 4: mirada del lente). Preview: http://localhost:3107/lab/m400-l3. Rama: `feature/m400-l3-lab`.
+Actualizado el 8 de septiembre de 2026 (revisión 5: nitidez al mover lentamente). Preview: http://localhost:3107/lab/m400-l3. Rama: `feature/m400-l3-lab`.
 
 ## Resultado
 
@@ -16,7 +16,7 @@ PC significa `(min-width: 981px) and (hover: hover) and (pointer: fine)`.
 - Play libera la pausa de esa visita. Permanecer en la misma especialidad no vuelve a activarla; salir y regresar sí.
 - El cristal grande es el origen del apuntado. Se transforma el cursor desde el plano real de la fotografía (incluido cover y zoom) a un objetivo delante de la cámara. Cuatro iteraciones compensan el desplazamiento del cristal al articular el gimbal. El yaw disponible es −24°…72° y el pitch local −24°…90°; positivo significa hacia abajo.
 - Se eliminó el mapeo que asignaba +33° al centro del hero. En el área habitual el cristal apunta al cursor. Solo en el último 10% vertical hay una transición suave a escaneo nadir, completa al 99,5%, para conservar los 90° solicitados. En nadir la dirección óptica es vertical y yaw ya no puede apuntar lateralmente al cursor.
-- El seguimiento usa amortiguación crítica analítica (26 rad/s) y mezcla bilineal de poses: velocidad continua y respuesta rápida en horizontal, vertical y diagonales. Se recalcula el objetivo aunque el mouse esté quieto mientras la imagen hace zoom. Al dejar el hero vuelve suavemente a una postura estable mirando hacia cámara, pitch 9,73° / yaw 30,96°. Esta postura sustituye el ciclo descendente de reposo de las revisiones anteriores para evitar el aspecto decaído.
+- El seguimiento usa amortiguación crítica analítica (26 rad/s) y mezcla bilineal de poses previamente alineadas: velocidad continua y respuesta rápida en horizontal, vertical y diagonales. Se recalcula el objetivo aunque el mouse esté quieto mientras la imagen hace zoom. Al dejar el hero vuelve suavemente a una postura estable mirando hacia cámara, pitch 9,73° / yaw 30,96°. Esta postura sustituye el ciclo descendente de reposo de las revisiones anteriores para evitar el aspecto decaído.
 - La pausa automática del carrusel permite la animación. Una pausa manual posterior detiene el reloj y los cambios de orientación. Cambiar de especialidad no cancela la pausa manual.
 - Hover y foco siguen suspendiendo el temporizador del carrusel como en la home.
 - Fuera de Topografía, fuera de pantalla o con pestaña oculta se suspenden los cambios de fotograma.
@@ -87,27 +87,38 @@ El video aportado de 10,048 s se empleó como referencia de asentamientos y leng
 
 ## Integración y peso
 
-El navegador recibe 975 poses de Blender: 39 filas de pitch, con pasos de 3°, y 25 columnas de yaw, con pasos de 4°. Se exportan 39 tiras WebP; cada una contiene una fila de 25 poses. Un canvas 2D mezcla hasta cuatro poses vecinas en cada actualización. Así desaparece la espera por búsquedas de video y se mantienen estados intermedios en ambos ejes.
+El navegador recibe 975 poses de Blender: 39 filas de pitch, con pasos de 3°, y 25 columnas de yaw, con pasos de 4°. Se exportan 39 tiras WebP; cada una contiene una fila de 25 poses. El canvas usa WebGL2 exclusivamente para procesar imágenes 2D: alinea y mezcla hasta cuatro poses vecinas. No carga mallas, materiales 3D ni Three.js.
 
-Se conservan las tiras comprimidas y hasta cuatro tiras decodificadas (unos 27,4 MiB de píxeles RGBA). Dos descargas simultáneas priorizan la pose necesaria. Al salir de pantalla o pausar no se empiezan nuevas descargas; las ya iniciadas pueden terminar. El componente libera los ImageBitmap al desalojarlos o desmontarse. La carga inicial conserva el poster, y cualquier fallo requerido vuelve al poster. No depende de autoplay.
+La borrosidad de la revisión 4 venía de superponer contornos separados entre 3° de pitch y 4° de yaw. Aumentar muestras de Blender o calidad de compresión no corregía esa duplicación. La revisión 5 deriva un campo de desplazamiento 2D de cada pose mediante raycast sobre la geometría y los ejes reales del rig. Los cuatro canales representan dx/dpitch, dy/dpitch, dx/dyaw y dy/dyaw, en píxeles por grado. Cada campo se reduce a 68 × 66, se cuantiza a 1/32 px/grado y se guarda sin pérdida. Los cinco texeles exteriores quedan exactamente a cero para conservar el perímetro estático.
+
+El shader resuelve el desplazamiento inverso en tres iteraciones y reconstruye cada imagen con interpolación Catmull-Rom antes de combinarla. Así los contornos coinciden durante movimientos lentos y en reposo entre poses, conservando los cambios de reflejo de los renders originales. Es una aproximación raster entre muestras, no un render físico nuevo para cada ángulo. La geometría, materiales, colores y amortiguamiento de la revisión 4 permanecen iguales.
+
+Se conservan las tiras comprimidas y hasta cuatro pares decodificados de color/campo (unos 29,1 MiB de píxeles RGBA). La GPU retiene únicamente los dos pares necesarios para la celda actual (unos 14,6 MiB de texturas). Dos descargas simultáneas priorizan la pose necesaria. Al salir de pantalla o pausar no se empiezan nuevas descargas; las ya iniciadas pueden terminar. El componente libera imágenes y texturas al desalojarlas o desmontarse. La carga inicial conserva el poster. Errores de imagen/campo, falta de WebGL2 o pérdida de contexto muestran el poster, también durante pausa manual. No depende de autoplay.
 
 Se renderiza la composición completa en Blender y el exportador recorta la región `[1088, 464, 272, 264]` de la imagen 1920 × 1080. Se comprobó la envolvente de 120 objetos visibles en las 975 poses para reservar margen estático alrededor del modelo. Foto y región animada comparten un plano 16:9 que reproduce el cover y zoom originales. Un borde suave únicamente sobre píxeles estáticos disimula diferencias de compresión.
 
 | Asset | Dimensiones | Bytes |
 | --- | --- | ---: |
 | Tiras WebP interactivas | 39 × (6800 × 264) | 4949398 |
+| Campos de alineación WebP sin pérdida | 39 × (1700 × 66) | 1558282 |
 | Poster de reposo WebP | 1920 × 1080 | 158302 |
 | Foto estática WebP pequeña | 960 × 540 | 68938 |
 | Foto estática WebP media | 1600 × 900 | 133870 |
 | Foto estática WebP grande | 2400 × 1350 | 225056 |
-| Demo local MP4 H.264 | 1920 × 1080, 30 fps, 10,8 s | 823602 |
-| Demo local WebM VP9 | 1920 × 1080, 30 fps, 10,8 s | 814758 |
+| Demo local MP4 H.264, revisión 5 | 1920 × 1080, 30 fps, 10,8 s | 676114 |
+| Demo local WebM VP9, revisión 5 | 1920 × 1080, 30 fps, 10,8 s | 693176 |
 
-El conjunto de poses tiene un límite comprobado de 5 MB y el poster de 350 KiB. Solo se descargan poses con capacidad PC, sin movimiento reducido; el HTML servidor contiene únicamente la foto estática. Se entregan MP4 H.264 y WebM VP9 locales de 10,8 s como demostración de las nuevas posiciones, fuera del bundle público. Los videos de v2 se retiraron de los assets públicos. No hay audio, foco, captura de eventos ni geometría 3D pública.
+El color permanece bajo 5 MB y el poster bajo 350 KiB. Los campos agregan 1,56 MB: el conjunto interactivo completo de la revisión 5 pesa 6.507.680 bytes, por encima del objetivo inicial de 5 MB; evita multiplicar el banco de renders para resolver la nitidez. Solo se descargan poses y campos con capacidad PC, sin movimiento reducido; el HTML servidor contiene únicamente la foto estática. Se entregan MP4 H.264 y WebM VP9 locales de 10,8 s como demostración, fuera del bundle público. No hay audio, foco, captura de eventos ni geometría 3D pública.
+
+Fuentes adicionales de la revisión 5 bajo `outputs/m400-l3-lab/animation/` del directorio padre: `bake_alignment.py`, `encode_alignment.py`, `alignment-manifest.json` y `export_aligned_demo.cjs`. El manifiesto verifica las 975 poses, el perímetro cero, la ausencia de saturaciones y el roundtrip RGBA exacto de las 39 tiras. OpenCV se usa únicamente para preparar los mapas fuera del navegador. Referencias de implementación: [BVHTree de Blender](https://docs.blender.org/api/current/mathutils.bvhtree.html), [texturas WebGL](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/texImage2D) y [OpenCV DIS](https://docs.opencv.org/4.13.0/de/d4f/classcv_1_1DISOpticalFlow.html), este último evaluado como alternativa; el método final utiliza la geometría propia.
 
 ## Validación y aislamiento
 
-`pnpm verify` completó lint, typecheck, build y las 62 pruebas: 62 aprobadas, 0 fallidas. Lint terminó con 0 errores y 22 advertencias. Incluye apuntado geométrico del cristal, continuidad bilineal, respuesta por tiempo real y límite/liberación de memoria del caché, incluidos decodificados tardíos tras desmontaje. El resultado completo vigente se registra en `outputs/verify-gaze.log`.
+`pnpm verify` completó lint, typecheck, build y las 64 pruebas: 64 aprobadas, 0 fallidas. Lint terminó con 0 errores y 22 advertencias. Incluye apuntado geométrico del cristal, continuidad bilineal, respuesta por tiempo real y límite/liberación de memoria del caché, incluidos decodificados tardíos tras desmontaje. Las nuevas pruebas comprueban el tratamiento de los campos como datos RGBA y la liberación de ambos recursos si uno falla. El resultado vigente se registra en `outputs/verify-sharpness.log`.
+
+QA de nitidez con el renderer real en Chromium/NVIDIA RTX 3050: 19 posiciones contrastadas con renders exactos de Blender, cuatro recorridos lentos de 101 fotogramas, tres cruces de celda y 60 fotogramas en una misma posición intermedia. En siete posiciones intermedias representativas, el error de color en contornos se redujo entre 52,5 % y 72,7 % (media 65,2 %) frente a la mezcla anterior. Los cruces infinitesimales cambiaron como máximo 1 nivel por canal; los 60 fotogramas en reposo fueron idénticos. Las capturas y medidas están en `outputs/m400-l3-lab/sharpness-browser/` del directorio padre. El coste medido de dibujar y exportar PNG fue de 5,7–8 ms de mediana por muestra; no es una garantía para otros equipos.
+
+Los nueve casos de ciclo de vida de `sharpness-browser/lifecycle-results.json` pasaron: pausa manual, pérdida de contexto mientras estaba pausado, error de red, datos inválidos, dimensiones incorrectas, WebGL no disponible y ausencia de descargas experimentales en móvil, tablet y movimiento reducido. Se repitieron asimismo los 11 grupos funcionales de la mirada con la integración final; el log es `outputs/qa/gaze-sharpness-run.log`.
 
 La prueba de píxeles recorre los 975 renders y comprueba que todo lo que queda fuera del recorte permanezca idéntico. Se verifica además la normal frontal hacia −Z a 90° y la calibración del color neutral. El informe exacto es `animation/gaze-pixel-qa.json`.
 

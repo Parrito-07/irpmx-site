@@ -1,5 +1,6 @@
 // Positive pitch points down. The offline render manifest uses this same grid.
 export const trackingGrid = { columns: 25, rows: 39, pitchMin: -24, pitchStep: 3, yawMin: -24, yawStep: 4, tileWidth: 272, tileHeight: 264 } as const;
+export const alignmentGrid = { tileWidth: 68, tileHeight: 66, scale: 32 } as const;
 export type Orientation = { pitch: number; yaw: number };
 export type Motion = { pose: Orientation; velocity: Orientation };
 export type WeightedPose = { row: number; column: number; weight: number };

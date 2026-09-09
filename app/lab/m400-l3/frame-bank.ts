@@ -1,11 +1,13 @@
-import { trackingGrid } from "./tracking.ts";
+import { alignmentGrid, trackingGrid } from "./tracking.ts";
+import type { AlignedPoseRow } from "./pose-renderer.ts";
 
-type BlobRequest = { row: number; resolve: (blob: Blob) => void; reject: (error: unknown) => void };
+type BlobRequest = { row: number; flow: boolean; resolve: (blob: Blob) => void; reject: (error: unknown) => void };
+type CachedRow = { image: ImageBitmap; flow?: ImageBitmap };
 
-/** Retain compressed rows; keep at most four decoded strips (~28 MiB). */
+/** Retain compressed rows; four color/field pairs use at most ~30 MiB. */
 export class PoseFrameBank {
-  private blobs = new Map<number, Promise<Blob>>();
-  private bitmaps = new Map<number, ImageBitmap>();
+  private blobs = new Map<string, Promise<Blob>>();
+  private bitmaps = new Map<number, CachedRow>();
   private decoding = new Map<number, Promise<void>>();
   private queue: BlobRequest[] = [];
   private controllers = new Set<AbortController>();
@@ -13,6 +15,9 @@ export class PoseFrameBank {
   private disposed = false;
   private workers = 0;
   private protectedRows = new Set<number>();
+  private aligned: boolean;
+
+  constructor(aligned = false) { this.aligned = aligned; }
 
   setRunning(value: boolean) {
     if (this.disposed) return;
@@ -21,25 +26,33 @@ export class PoseFrameBank {
   }
 
   get(row: number) {
-    const image = this.bitmaps.get(row);
-    if (image) { this.bitmaps.delete(row); this.bitmaps.set(row, image); }
-    return image;
+    const entry = this.bitmaps.get(row);
+    if (entry) { this.bitmaps.delete(row); this.bitmaps.set(row, entry); }
+    return entry?.image;
+  }
+
+  getAligned(row: number): AlignedPoseRow | undefined {
+    const entry = this.bitmaps.get(row);
+    if (!entry?.flow) return;
+    this.bitmaps.delete(row); this.bitmaps.set(row, entry);
+    return entry as AlignedPoseRow;
   }
 
   get decodedRows() { return this.bitmaps.size; }
 
-  private blob(row: number, urgent: boolean): Promise<Blob> {
-    const existing = this.blobs.get(row);
+  private blob(row: number, urgent: boolean, flow = false): Promise<Blob> {
+    const key = `${row}:${flow}`;
+    const existing = this.blobs.get(key);
     if (existing) {
-      const index = this.queue.findIndex(item => item.row === row);
+      const index = this.queue.findIndex(item => item.row === row && item.flow === flow);
       if (urgent && index >= 0) this.queue.unshift(...this.queue.splice(index, 1));
       return existing;
     }
     const request = new Promise<Blob>((resolve, reject) => {
-      const entry = { row, resolve, reject };
+      const entry = { row, flow, resolve, reject };
       if (urgent) this.queue.unshift(entry); else this.queue.push(entry);
     });
-    this.blobs.set(row, request);
+    this.blobs.set(key, request);
     this.pump();
     return request;
   }
@@ -50,9 +63,10 @@ export class PoseFrameBank {
       const controller = new AbortController();
       this.controllers.add(controller);
       this.workers++;
-      void fetch(`/assets/lab/m400-l3/poses-v4/row-${String(request.row).padStart(2, "0")}.webp`, { signal: controller.signal, cache: "force-cache" })
+      const folder = request.flow ? "alignment-v5" : "poses-v4";
+      void fetch(`/assets/lab/m400-l3/${folder}/row-${String(request.row).padStart(2, "0")}.webp`, { signal: controller.signal, cache: "force-cache" })
         .then(response => { if (!response.ok) throw new Error("Pose image unavailable"); return response.blob(); })
-        .then(request.resolve, error => { this.blobs.delete(request.row); request.reject(error); })
+        .then(request.resolve, error => { this.blobs.delete(`${request.row}:${request.flow}`); request.reject(error); })
         .finally(() => { this.controllers.delete(controller); this.workers--; this.pump(); });
     }
   }
@@ -64,16 +78,27 @@ export class PoseFrameBank {
       if (this.bitmaps.has(row)) return;
       const pending = this.decoding.get(row);
       if (pending) return pending;
-      const decode = this.blob(row, true).then(blob => createImageBitmap(blob)).then(image => {
-        if (this.disposed) { image.close(); return; }
-        if (image.width !== trackingGrid.columns * trackingGrid.tileWidth || image.height !== trackingGrid.tileHeight) {
-          image.close(); throw new Error("Invalid pose dimensions");
+      const sources = [this.blob(row, true).then(blob => createImageBitmap(blob))];
+      if (this.aligned) sources.push(this.blob(row, true, true).then(blob => createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" })));
+      const decode = Promise.allSettled(sources).then(results => {
+        const images = results.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
+        const rejected = results.find(result => result.status === "rejected");
+        if (this.disposed || rejected) {
+          images.forEach(image => image.close());
+          if (rejected) throw rejected.reason;
+          return;
         }
-        this.bitmaps.set(row, image);
+        const [image, flow] = images;
+        if (image.width !== trackingGrid.columns * trackingGrid.tileWidth || image.height !== trackingGrid.tileHeight
+          || (flow && (flow.width !== trackingGrid.columns * alignmentGrid.tileWidth || flow.height !== alignmentGrid.tileHeight))) {
+          images.forEach(bitmap => bitmap.close()); throw new Error("Invalid pose dimensions");
+        }
+        this.bitmaps.set(row, { image, flow });
         while (this.bitmaps.size > 4) {
           const stale = [...this.bitmaps.keys()].find(key => !this.protectedRows.has(key));
           if (stale === undefined) break;
-          this.bitmaps.get(stale)!.close(); this.bitmaps.delete(stale);
+          const entry = this.bitmaps.get(stale)!;
+          entry.image.close(); entry.flow?.close(); this.bitmaps.delete(stale);
         }
       }).finally(() => this.decoding.delete(row));
       this.decoding.set(row, decode);
@@ -84,7 +109,10 @@ export class PoseFrameBank {
   warmCompressedRows() {
     if (this.disposed) return;
     // Background fetches have lower priority than a missing pointer target.
-    for (let row = 0; row < trackingGrid.rows; row++) void this.blob(row, false).catch(() => {});
+    for (let row = 0; row < trackingGrid.rows; row++) {
+      void this.blob(row, false).catch(() => {});
+      if (this.aligned) void this.blob(row, false, true).catch(() => {});
+    }
   }
 
   dispose() {
@@ -92,7 +120,7 @@ export class PoseFrameBank {
     for (const controller of this.controllers) controller.abort();
     for (const request of this.queue) request.reject(new DOMException("Disposed", "AbortError"));
     this.queue = [];
-    for (const bitmap of this.bitmaps.values()) bitmap.close();
+    for (const entry of this.bitmaps.values()) { entry.image.close(); entry.flow?.close(); }
     this.bitmaps.clear(); this.blobs.clear();
   }
 }
