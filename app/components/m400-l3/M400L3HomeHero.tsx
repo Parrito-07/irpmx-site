@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { HomeHero, type HeroServiceVisualProps } from "../../components/HomeHero";
+import { HomeHero, type HeroServiceVisualProps } from "../HomeHero";
 import { M400L3HeroVisual, M400_L3_POSTER } from "./M400L3HeroVisual";
 import styles from "./m400-l3.module.css";
 
@@ -22,7 +22,7 @@ function getServerSnapshot() {
   return false;
 }
 
-export function LabHomeHero() {
+export function M400L3HomeHero() {
   const desktop = useSyncExternalStore(subscribeDesktop, getDesktopSnapshot, getServerSnapshot);
 
   function renderServiceVisual({ serviceId, imageProps, active, manuallyPaused }: HeroServiceVisualProps) {
@@ -32,7 +32,7 @@ export function LabHomeHero() {
   }
 
   return (
-    <div className={styles.labHero}>
+    <div className={styles.hero}>
       <HomeHero
         pauseOnEntryIndex={desktop ? 0 : null}
         imageOverrides={imageOverrides}

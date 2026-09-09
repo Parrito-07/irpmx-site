@@ -4,11 +4,11 @@
 
 /* Keep the existing links and float treatment, with clearance around the L3. */
 @media (min-width: 981px) and (hover: hover) and (pointer: fine) {
-  .labHero :global(.service-position-3) {
+  .hero :global(.service-position-3) {
     bottom: calc(5% - 110px);
   }
 
-  .labHero :global(.service-position-4) {
+  .hero :global(.service-position-4) {
     bottom: calc(7% - 110px);
   }
 }

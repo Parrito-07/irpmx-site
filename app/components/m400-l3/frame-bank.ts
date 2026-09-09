@@ -64,7 +64,7 @@ export class PoseFrameBank {
       this.controllers.add(controller);
       this.workers++;
       const folder = request.flow ? "alignment-v5" : "poses-v4";
-      void fetch(`/assets/lab/m400-l3/${folder}/row-${String(request.row).padStart(2, "0")}.webp`, { signal: controller.signal, cache: "force-cache" })
+      void fetch(`/assets/home/m400-l3/${folder}/row-${String(request.row).padStart(2, "0")}.webp`, { signal: controller.signal, cache: "force-cache" })
         .then(response => { if (!response.ok) throw new Error("Pose image unavailable"); return response.blob(); })
         .then(request.resolve, error => { this.blobs.delete(`${request.row}:${request.flow}`); request.reject(error); })
         .finally(() => { this.controllers.delete(controller); this.workers--; this.pump(); });

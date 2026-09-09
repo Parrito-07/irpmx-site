@@ -6,8 +6,8 @@ import { PoseFrameBank } from "./frame-bank";
 import { PoseRenderer, type AlignedPoseRow } from "./pose-renderer";
 import styles from "./m400-l3.module.css";
 
-export const M400_L3_POSTER = "/assets/lab/m400-l3/m400-l3-2400.webp";
-const neutralPoster = "/assets/lab/m400-l3/m400-l3-neutral.webp";
+export const M400_L3_POSTER = "/assets/home/m400-l3/m400-l3-2400.webp";
+const neutralPoster = "/assets/home/m400-l3/m400-l3-neutral.webp";
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 
 function subscribeMotion(onChange: () => void) {
@@ -33,7 +33,7 @@ export function M400L3HeroVisual(props: VisualProps) {
   const { imageProps } = props;
   return (
     <img {...imageProps} src={M400_L3_POSTER}
-      srcSet="/assets/lab/m400-l3/m400-l3-960.webp 960w, /assets/lab/m400-l3/m400-l3-1600.webp 1600w, /assets/lab/m400-l3/m400-l3-2400.webp 2400w"
+      srcSet="/assets/home/m400-l3/m400-l3-960.webp 960w, /assets/home/m400-l3/m400-l3-1600.webp 1600w, /assets/home/m400-l3/m400-l3-2400.webp 2400w"
       sizes="100vw" width={2400} height={1350} className={`${imageProps.className ?? ""} ${styles.poster}`}
       alt="" aria-hidden="true" data-m400-l3-status="static-photo" />
   );

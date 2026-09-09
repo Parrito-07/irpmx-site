@@ -13,15 +13,15 @@ import {
 import { normalizeFacebookPost } from "../app/api/facebook/posts/privacy.ts";
 import { getHorizontalSwipeDirection } from "../app/lib/gesture.ts";
 import { heroPlaybackReducer, initialHeroPlayback } from "../app/lib/hero-playback.ts";
-import { pointerOrientation, orientationFrame, orientationSamples, trackingGrid, dampOrientation, restOrientation, windowPosition, cameraCalibration } from "../app/lab/m400-l3/tracking.ts";
-import { PoseFrameBank } from "../app/lab/m400-l3/frame-bank.ts";
+import { pointerOrientation, orientationFrame, orientationSamples, trackingGrid, dampOrientation, restOrientation, windowPosition, cameraCalibration } from "../app/components/m400-l3/tracking.ts";
+import { PoseFrameBank } from "../app/components/m400-l3/frame-bank.ts";
 
 const selectHeroSlide = (state, index) => heroPlaybackReducer(state, { type: "select", index, count: 4 });
 const toggleHero = (state) => heroPlaybackReducer(state, { type: "toggle" });
 const setEntryPolicy = (state, index) => heroPlaybackReducer(state, { type: "policy", index });
 
-test("ships bounded prerendered lab media without distributing 3D geometry", async () => {
-  const assetDirectory = new URL("../public/assets/lab/m400-l3/", import.meta.url);
+test("ships bounded prerendered home media without distributing 3D geometry", async () => {
+  const assetDirectory = new URL("../public/assets/home/m400-l3/", import.meta.url);
   const names = await readdir(assetDirectory);
   assert.ok(!names.some((name) => /\.(blend|glb|gltf|obj|fbx|stp|step)$/i.test(name)));
   const poster = await readFile(new URL("m400-l3-neutral.webp", assetDirectory));
@@ -230,7 +230,7 @@ test("device-policy changes retain the current slide and manual pause", () => {
   assert.equal(state.entryHeld, true);
 });
 
-test("the default home and touch policy never add an automatic hold", () => {
+test("the default and touch playback policy never add an automatic hold", () => {
   let state = initialHeroPlayback;
   for (const index of [1, 2, 3, 4, -1, 0]) {
     state = selectHeroSlide(state, index);
@@ -320,29 +320,25 @@ test("server-renders the IRP home page", async () => {
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/i);
 });
 
-test("the isolated M400 L3 lab has its own SEO and leaves the home and shared sections intact", async () => {
+test("the approved M400 L3 home is public while the experimental route stays local", async () => {
   const homeResponse = await render("/");
   const labResponse = await render("/lab/m400-l3");
-  assert.equal(labResponse.status, 200);
+  assert.equal(homeResponse.status, 200);
+  assert.equal(labResponse.status, 404);
   const homeHtml = await homeResponse.text();
-  const labHtml = await labResponse.text();
-  const robots = getMetaContent(labHtml, "name", "robots");
-  assert.match(robots, /noindex/i);
-  assert.match(robots, /nofollow/i);
-  assert.match(getCanonical(labHtml), /\/lab\/m400-l3$/);
+  const robots = getMetaContent(homeHtml, "name", "robots");
+  assert.match(robots, /\bindex\b/i);
+  assert.match(robots, /\bfollow\b/i);
+  assert.doesNotMatch(robots, /noindex|nofollow/i);
   assert.equal(new URL(getCanonical(homeHtml)).href, "https://irpmx.com/");
-  assert.match(labHtml, /assets\/lab\/m400-l3\/m400-l3-2400\.webp/);
-  assert.match(labHtml, /data-m400-l3-status="static-photo"/);
-  assert.doesNotMatch(labHtml, /<video\b/i, "server HTML must not request video before desktop capability is known");
-  assert.doesNotMatch(homeHtml, /assets\/lab\/m400-l3|data-m400-l3-status/);
-  assert.doesNotMatch(labHtml, /<a\b[^>]*href=["'][^"']*\/lab\/m400-l3["']/i);
-  const tail = (html) => {
-    const start = html.indexOf('<section class="section">');
-    const end = html.indexOf("</footer>", start);
-    assert.ok(start > 0 && end > start);
-    return html.slice(start, end);
-  };
-  assert.equal(tail(labHtml), tail(homeHtml), "all sections and the footer remain identical");
+  assert.equal(new URL(getMetaContent(homeHtml, "property", "og:url")).href, "https://irpmx.com/");
+  assert.match(homeHtml, /assets\/home\/m400-l3\/m400-l3-2400\.webp/);
+  assert.match(homeHtml, /data-m400-l3-status="static-photo"/);
+  assert.doesNotMatch(homeHtml, /<video\b/i, "server HTML must not request video before desktop capability is known");
+  assert.doesNotMatch(homeHtml, /assets\/lab\/|href=["'][^"']*\/lab\//i);
+  assert.equal((homeHtml.match(/<h1\b/gi) ?? []).length, 1);
+  await assert.rejects(readFile(new URL("../app/lab/m400-l3/page.tsx", import.meta.url)));
+  await assert.rejects(readdir(new URL("../public/assets/lab/m400-l3/", import.meta.url)));
   const sitemap = await readFile(new URL("../public/sitemap.xml", import.meta.url), "utf8");
   assert.doesNotMatch(sitemap, /\/lab\//);
 });
