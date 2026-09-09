@@ -12,6 +12,235 @@ import {
 } from "../app/lib/facebook.ts";
 import { normalizeFacebookPost } from "../app/api/facebook/posts/privacy.ts";
 import { getHorizontalSwipeDirection } from "../app/lib/gesture.ts";
+import { heroPlaybackReducer, initialHeroPlayback } from "../app/lib/hero-playback.ts";
+import { pointerOrientation, orientationFrame, orientationSamples, trackingGrid, dampOrientation, restOrientation, windowPosition, cameraCalibration } from "../app/components/m400-l3/tracking.ts";
+import { PoseFrameBank } from "../app/components/m400-l3/frame-bank.ts";
+
+const selectHeroSlide = (state, index) => heroPlaybackReducer(state, { type: "select", index, count: 4 });
+const toggleHero = (state) => heroPlaybackReducer(state, { type: "toggle" });
+const setEntryPolicy = (state, index) => heroPlaybackReducer(state, { type: "policy", index });
+
+test("ships bounded prerendered home media without distributing 3D geometry", async () => {
+  const assetDirectory = new URL("../public/assets/home/m400-l3/", import.meta.url);
+  const names = await readdir(assetDirectory);
+  assert.ok(!names.some((name) => /\.(blend|glb|gltf|obj|fbx|stp|step)$/i.test(name)));
+  const poster = await readFile(new URL("m400-l3-neutral.webp", assetDirectory));
+  assert.equal(poster.subarray(8, 12).toString(), "WEBP");
+  const rows = await readdir(new URL("poses-v4/", assetDirectory));
+  assert.equal(rows.length, trackingGrid.rows);
+  let total = 0;
+  for (let row = 0; row < trackingGrid.rows; row++) {
+    const strip = await readFile(new URL(`poses-v4/row-${String(row).padStart(2, "0")}.webp`, assetDirectory));
+    assert.equal(strip.subarray(8, 12).toString(), "WEBP");
+    total += strip.length;
+  }
+  assert.ok(total > 10000 && total <= 5000000);
+  const fields = await readdir(new URL("alignment-v5/", assetDirectory));
+  assert.equal(fields.length, trackingGrid.rows);
+  let alignmentBytes = 0;
+  for (let row = 0; row < trackingGrid.rows; row++) {
+    const field = await readFile(new URL(`alignment-v5/row-${String(row).padStart(2, "0")}.webp`, assetDirectory));
+    assert.equal(field.subarray(8, 12).toString(), "WEBP");
+    alignmentBytes += field.length;
+  }
+  assert.ok(alignmentBytes > 1000 && alignmentBytes <= 2500000, "alignment fields remain compact raster assets");
+  assert.ok(poster.length <= 350 * 1024);
+});
+
+test("aims the large window at the cursor instead of assigning downward pitch to the page centre", () => {
+  const centre = pointerOrientation(.5, .5);
+  assert.ok(centre.pitch > 0 && centre.pitch < 10);
+  assert.ok(centre.yaw > 10 && centre.yaw < 20);
+  assert.equal(pointerOrientation(.5, 1, 1).pitch, 90);
+  assert.ok(pointerOrientation(.5, .85).pitch < 40, "ordinary lower points must not trigger the ground scan");
+  assert.equal(orientationFrame({ pitch: 0, yaw: 0 }), 206);
+  assert.equal(orientationFrame({ pitch: 90, yaw: 72 }), 974);
+  assert.deepEqual(windowPosition({ pitch: 0, yaw: 0 }), [0, -.0925, -.115]);
+  for (const x of [.035, .2, .5, .8, .965]) for (const y of [.15, .3, .5, .7, .85]) {
+    const pose = pointerOrientation(x, y), centre = windowPosition(pose), rad = Math.PI / 180;
+    assert.ok(pose.pitch >= -24 && pose.pitch <= 90 && pose.yaw >= -24 && pose.yaw <= 72);
+    const dx = (x - cameraCalibration.window[0]) * 2.13, dy = (cameraCalibration.window[1] - y) * 2.13 * 9 / 16;
+    const target = [0, -.0925, -.115].map((v, i) => v + cameraCalibration.right[i] * dx + cameraCalibration.up[i] * dy + cameraCalibration.towardCamera[i] - centre[i]);
+    const length = Math.hypot(...target), p = pose.pitch * rad, a = pose.yaw * rad;
+    const normal = [Math.sin(a) * Math.cos(p), -Math.cos(a) * Math.cos(p), -Math.sin(p)];
+    const cosine = normal.reduce((sum, v, i) => sum + v * target[i] / length, 0);
+    assert.ok(Math.acos(Math.min(1, cosine)) / rad < .01, "optical normal must point at the projected cursor");
+  }
+});
+
+test("critical damping follows promptly with continuous velocity and equal wall-clock response", () => {
+  let current = { pose: { ...restOrientation }, velocity: { pitch: 0, yaw: 0 } };
+  for (let i = 0; i < 100; i++) {
+    current = dampOrientation(current, { pitch: 90, yaw: -24 }, 16);
+    assert.ok(current.pose.pitch >= 0 && current.pose.pitch <= 90);
+    assert.ok(current.pose.yaw >= -24 && current.pose.yaw <= restOrientation.yaw);
+  }
+  assert.ok(current.pose.pitch > 89.99);
+  const responses = [20, 30, 60].map(fps => {
+    let motion = { pose: { pitch: 0, yaw: 0 }, velocity: { pitch: 0, yaw: 0 } };
+    for (let i = 0; i < fps / 2; i++) motion = dampOrientation(motion, { pitch: 50, yaw: 60 }, 1000 / fps);
+    return motion;
+  });
+  for (const response of responses) assert.ok(Math.abs(response.pose.pitch - responses[0].pose.pitch) < 1e-8);
+});
+
+test("pose blending reconstructs continuous independent axes across every cell boundary", () => {
+  for (let pitch = -24; pitch <= 90; pitch += .37) {
+    for (let yaw = -24; yaw <= 72; yaw += .43) {
+      const samples = orientationSamples({ pitch, yaw });
+      assert.ok(samples.length >= 1 && samples.length <= 4);
+      assert.ok(Math.abs(samples.reduce((sum, s) => sum + s.weight, 0) - 1) < 1e-6);
+      assert.ok(Math.abs(samples.reduce((sum, s) => sum + s.weight * (-24 + s.row * 3), 0) - pitch) < 1e-5);
+      assert.ok(Math.abs(samples.reduce((sum, s) => sum + s.weight * (-24 + s.column * 4), 0) - yaw) < 1e-5);
+    }
+  }
+  assert.deepEqual(orientationSamples({ pitch: 90, yaw: 72 }), [{ row: 38, column: 24, weight: 1 }]);
+});
+
+test("pose cache bounds decoded memory and closes images including late decodes after disposal", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalDecode = globalThis.createImageBitmap;
+  let closed = 0, fetched = 0, finishDecode;
+  globalThis.fetch = async () => { fetched++; return { ok: true, blob: async () => new Blob() }; };
+  globalThis.createImageBitmap = async () => ({ width: 6800, height: 264, close() { closed++; } });
+  const bank = new PoseFrameBank();
+  try {
+    const pending = bank.ensure([8]);
+    assert.equal(fetched, 0, "inactive bank must not start downloads");
+    bank.setRunning(true);
+    await pending;
+    await bank.ensure([8]);
+    assert.equal(fetched, 1, "same row shares the compressed asset");
+    for (let row = 9; row < 20; row++) await bank.ensure([row]);
+    assert.equal(bank.decodedRows, 4);
+    assert.equal(closed, 8);
+    globalThis.createImageBitmap = () => new Promise(resolve => { finishDecode = resolve; });
+    const late = bank.ensure([25]);
+    while (!finishDecode) await new Promise(resolve => setImmediate(resolve));
+    bank.dispose();
+    finishDecode({ width: 6800, height: 264, close() { closed++; } });
+    await late;
+    assert.equal(bank.decodedRows, 0);
+    assert.equal(closed, 13);
+    await assert.rejects(bank.ensure([0]), { name: "AbortError" });
+  } finally {
+    bank.dispose(); globalThis.fetch = originalFetch; globalThis.createImageBitmap = originalDecode;
+  }
+});
+
+test("aligned pose cache decodes fields as data and closes both resources on eviction", async () => {
+  const originalFetch = globalThis.fetch, originalDecode = globalThis.createImageBitmap;
+  let fetched = 0, closed = 0;
+  const options = [];
+  globalThis.fetch = async url => {
+    fetched++;
+    return { ok: true, blob: async () => new Blob([String(url)]) };
+  };
+  globalThis.createImageBitmap = async (blob, decodeOptions) => {
+    const flow = (await blob.text()).includes("alignment-v5");
+    if (flow) options.push(decodeOptions);
+    return { width: flow ? 1700 : 6800, height: flow ? 66 : 264, close() { closed++; } };
+  };
+  const bank = new PoseFrameBank(true);
+  try {
+    bank.setRunning(true);
+    await bank.ensure([10, 11]);
+    const first = bank.getAligned(10);
+    assert.ok(first?.image && first?.flow);
+    assert.equal(bank.getAligned(10), first, "stable row identity avoids needless GPU uploads");
+    await bank.ensure([10]);
+    assert.equal(fetched, 4);
+    for (let row = 12; row < 17; row++) await bank.ensure([row]);
+    assert.equal(bank.decodedRows, 4);
+    assert.equal(closed, 6);
+    assert.ok(options.every(value => value.premultiplyAlpha === "none" && value.colorSpaceConversion === "none"));
+    bank.dispose();
+    assert.equal(closed, 14);
+  } finally { bank.dispose(); globalThis.fetch = originalFetch; globalThis.createImageBitmap = originalDecode; }
+});
+
+test("a failed alignment decode releases its color partner and never exposes an incomplete row", async () => {
+  const originalFetch = globalThis.fetch, originalDecode = globalThis.createImageBitmap;
+  let closed = 0;
+  globalThis.fetch = async url => ({ ok: true, blob: async () => new Blob([String(url)]) });
+  globalThis.createImageBitmap = async blob => {
+    if ((await blob.text()).includes("alignment-v5")) throw new Error("Invalid field");
+    return { width: 6800, height: 264, close() { closed++; } };
+  };
+  const bank = new PoseFrameBank(true);
+  try {
+    bank.setRunning(true);
+    await assert.rejects(bank.ensure([11]), /Invalid field/);
+    assert.equal(bank.getAligned(11), undefined);
+    assert.equal(bank.decodedRows, 0);
+    assert.equal(closed, 1);
+  } finally { bank.dispose(); globalThis.fetch = originalFetch; globalThis.createImageBitmap = originalDecode; }
+});
+
+test("holds every desktop Topografía entry, but Play releases the current visit", () => {
+  let state = setEntryPolicy(initialHeroPlayback, 0);
+  assert.equal(state.entryHeld, true);
+  assert.equal(state.manuallyPaused, false);
+  state = toggleHero(state);
+  assert.equal(state.entryHeld, false);
+  state = selectHeroSlide(state, 0);
+  assert.equal(state.entryHeld, false, "hovering or focusing the active slide must not undo Play");
+  for (let visit = 0; visit < 2; visit++) {
+    for (const next of [1, 2, 3]) {
+      state = selectHeroSlide(state, next);
+      assert.equal(state.entryHeld, false);
+    }
+    state = selectHeroSlide(state, 4);
+    assert.equal(state.activeIndex, 0);
+    assert.equal(state.entryHeld, true, "automatic wraparound must establish a fresh hold");
+    state = toggleHero(state);
+  }
+});
+
+test("desktop selection releases only the automatic hold and preserves manual pause", () => {
+  let state = selectHeroSlide(setEntryPolicy(initialHeroPlayback, 0), 2);
+  assert.equal(state.entryHeld, false);
+  state = toggleHero(state);
+  assert.equal(state.manuallyPaused, true);
+  state = selectHeroSlide(state, 0);
+  assert.equal(state.entryHeld, true);
+  assert.equal(state.manuallyPaused, true);
+  state = selectHeroSlide(state, 1);
+  assert.equal(state.entryHeld, false);
+  assert.equal(state.manuallyPaused, true);
+  state = toggleHero(state);
+  assert.equal(state.manuallyPaused, false);
+});
+
+test("device-policy changes retain the current slide and manual pause", () => {
+  let state = setEntryPolicy(initialHeroPlayback, 0);
+  state = setEntryPolicy(state, null);
+  assert.equal(state.entryHeld, false);
+  state = selectHeroSlide(state, 2);
+  state = toggleHero(state);
+  state = setEntryPolicy(state, 0);
+  assert.equal(state.activeIndex, 2);
+  assert.equal(state.entryHeld, false);
+  assert.equal(state.manuallyPaused, true);
+  state = selectHeroSlide(state, 0);
+  state = setEntryPolicy(state, null);
+  assert.equal(state.entryHeld, false);
+  assert.equal(state.manuallyPaused, true);
+  state = setEntryPolicy(state, 0);
+  assert.equal(state.entryHeld, true);
+});
+
+test("the default and touch playback policy never add an automatic hold", () => {
+  let state = initialHeroPlayback;
+  for (const index of [1, 2, 3, 4, -1, 0]) {
+    state = selectHeroSlide(state, index);
+    assert.equal(state.entryHeld, false);
+  }
+  state = toggleHero(state);
+  assert.equal(state.manuallyPaused, true);
+  state = toggleHero(state);
+  assert.equal(state.manuallyPaused, false);
+});
 
 async function loadWorker() {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -89,6 +318,29 @@ test("server-renders the IRP home page", async () => {
   assert.doesNotMatch(html, /Casos técnicos curados|Municipios publicados/i);
   assert.doesNotMatch(html, /Estación Total|teodolito|total station/i);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/i);
+});
+
+test("the approved M400 L3 home is public while the experimental route stays local", async () => {
+  const homeResponse = await render("/");
+  const labResponse = await render("/lab/m400-l3");
+  assert.equal(homeResponse.status, 200);
+  assert.equal(labResponse.status, 404);
+  const homeHtml = await homeResponse.text();
+  const robots = getMetaContent(homeHtml, "name", "robots");
+  assert.match(robots, /\bindex\b/i);
+  assert.match(robots, /\bfollow\b/i);
+  assert.doesNotMatch(robots, /noindex|nofollow/i);
+  assert.equal(new URL(getCanonical(homeHtml)).href, "https://irpmx.com/");
+  assert.equal(new URL(getMetaContent(homeHtml, "property", "og:url")).href, "https://irpmx.com/");
+  assert.match(homeHtml, /assets\/home\/m400-l3\/m400-l3-2400\.webp/);
+  assert.match(homeHtml, /data-m400-l3-status="static-photo"/);
+  assert.doesNotMatch(homeHtml, /<video\b/i, "server HTML must not request video before desktop capability is known");
+  assert.doesNotMatch(homeHtml, /assets\/lab\/|href=["'][^"']*\/lab\//i);
+  assert.equal((homeHtml.match(/<h1\b/gi) ?? []).length, 1);
+  await assert.rejects(readFile(new URL("../app/lab/m400-l3/page.tsx", import.meta.url)));
+  await assert.rejects(readdir(new URL("../public/assets/lab/m400-l3/", import.meta.url)));
+  const sitemap = await readFile(new URL("../public/sitemap.xml", import.meta.url), "utf8");
+  assert.doesNotMatch(sitemap, /\/lab\//);
 });
 
 test("recognizes intentional horizontal hero swipes without blocking vertical scrolling", () => {

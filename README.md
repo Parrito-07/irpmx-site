@@ -25,6 +25,8 @@ La indicación de Lora sustituye cualquier otra familia tipográfica que aparezc
 - `/contacto`
 - `/api/facebook/posts`
 
+La home usa la composición M400 + L3 aprobada. El laboratorio sigue separado en su checkout local; no es una ruta pública. Ver [operación del inicio y laboratorio](docs/m400-l3-home.md).
+
 ## Variables de entorno
 
 El endpoint de publicaciones requiere:

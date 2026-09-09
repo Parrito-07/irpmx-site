@@ -1,9 +1,10 @@
 "use client";
 
 import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Pause, Play } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { Fragment, useEffect, useMemo, useReducer, useRef, useState, type ImgHTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import { images, services } from "../data";
 import { getHorizontalSwipeDirection } from "../lib/gesture";
+import { heroPlaybackReducer, initialHeroPlayback } from "../lib/hero-playback";
 
 const phrases = ["Diseñado con precisión", "Construido con excelencia"] as const;
 const orbitTitles: Record<string, string> = {
@@ -13,10 +14,28 @@ const orbitTitles: Record<string, string> = {
   hidrologia: "Hidrología",
 };
 
-export function HomeHero() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [previousIndex, setPreviousIndex] = useState<number | null>(null);
-  const [paused, setPaused] = useState(false);
+export type HeroServiceVisualProps = {
+  serviceId: string;
+  imageProps: ImgHTMLAttributes<HTMLImageElement>;
+  active: boolean;
+  manuallyPaused: boolean;
+};
+
+type HomeHeroProps = {
+  pauseOnEntryIndex?: number | null;
+  imageOverrides?: Readonly<Record<string, string>>;
+  renderServiceVisual?: (props: HeroServiceVisualProps) => ReactNode;
+};
+
+export function HomeHero({ pauseOnEntryIndex = null, imageOverrides, renderServiceVisual }: HomeHeroProps = {}) {
+  const [playback, dispatch] = useReducer(heroPlaybackReducer, initialHeroPlayback);
+  // A media-policy change re-arms the entry hold without remounting the carousel
+  // or losing its current slide/manual pause. The default home has no policy.
+  if (playback.pauseOnEntryIndex !== pauseOnEntryIndex) {
+    dispatch({ type: "policy", index: pauseOnEntryIndex });
+  }
+  const { activeIndex, previousIndex, manuallyPaused, entryHeld } = playback;
+  const paused = manuallyPaused || entryHeld;
   const [pointerActive, setPointerActive] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
@@ -37,15 +56,14 @@ export function HomeHero() {
     )
       return;
     const timer = window.setTimeout(() => {
-      setPreviousIndex(activeIndex);
-      setActiveIndex((activeIndex + 1) % services.length);
+      dispatch({ type: "select", index: activeIndex + 1, count: services.length });
     }, 4800);
     return () => window.clearTimeout(timer);
   }, [activeIndex, focusWithin, hovered, paused, pointerActive]);
 
   useEffect(() => {
     if (previousIndex === null) return;
-    const timer = window.setTimeout(() => setPreviousIndex(null), 960);
+    const timer = window.setTimeout(() => dispatch({ type: "clear-previous" }), 960);
     return () => window.clearTimeout(timer);
   }, [activeIndex, previousIndex]);
 
@@ -54,11 +72,11 @@ export function HomeHero() {
       for (const index of [(activeIndex + 1) % services.length, (activeIndex - 1 + services.length) % services.length]) {
         const preload = new Image();
         preload.decoding = "async";
-        preload.src = services[index].image;
+        preload.src = imageOverrides?.[services[index].id] ?? services[index].image;
       }
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [activeIndex]);
+  }, [activeIndex, imageOverrides]);
 
   useEffect(
     () => () => {
@@ -75,10 +93,7 @@ export function HomeHero() {
 
   function showService(index: number, announce = false) {
     const normalizedIndex = (index + services.length) % services.length;
-    if (normalizedIndex !== activeIndex) {
-      setPreviousIndex(activeIndex);
-      setActiveIndex(normalizedIndex);
-    }
+    dispatch({ type: "select", index: normalizedIndex, count: services.length });
     if (announce) setAnnouncement(`Mostrando ${services[normalizedIndex].title}`);
   }
 
@@ -182,17 +197,20 @@ export function HomeHero() {
         <div className="home-hero-images" aria-hidden="true">
           {visibleImageIndexes.map((index) => {
             const service = services[index];
+            const imageProps: ImgHTMLAttributes<HTMLImageElement> = {
+              src: imageOverrides?.[service.id] ?? service.image,
+              alt: "",
+              className: index === activeIndex ? "active" : "leaving",
+              fetchPriority: index === 0 ? "high" : "auto",
+              loading: index === activeIndex ? "eager" : "lazy",
+              decoding: "async",
+              draggable: false,
+            };
             return (
-              <img
-                key={service.id}
-                src={service.image}
-                alt=""
-                className={index === activeIndex ? "active" : "leaving"}
-                fetchPriority={index === 0 ? "high" : "auto"}
-                loading={index === activeIndex ? "eager" : "lazy"}
-                decoding="async"
-                draggable={false}
-              />
+              <Fragment key={service.id}>
+                {renderServiceVisual?.({ serviceId: service.id, imageProps, active: index === activeIndex, manuallyPaused })
+                  ?? <img {...imageProps} alt="" />}
+              </Fragment>
             );
           })}
         </div>
@@ -281,11 +299,11 @@ export function HomeHero() {
           <button
             type="button"
             className="hero-gallery-button"
-            onClick={() => setPaused((current) => !current)}
+            onClick={() => dispatch({ type: "toggle" })}
             aria-label={paused ? "Reanudar cambio automático" : "Pausar cambio automático"}
             aria-pressed={paused}
           >
-            {paused ? <Play size={17} /> : <Pause size={17} />}
+            {paused ? <Play size={17} style={{ pointerEvents: "none" }} /> : <Pause size={17} style={{ pointerEvents: "none" }} />}
           </button>
           <button
             type="button"
