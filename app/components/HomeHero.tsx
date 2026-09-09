@@ -303,7 +303,7 @@ export function HomeHero({ pauseOnEntryIndex = null, imageOverrides, renderServi
             aria-label={paused ? "Reanudar cambio automático" : "Pausar cambio automático"}
             aria-pressed={paused}
           >
-            {paused ? <Play size={17} /> : <Pause size={17} />}
+            {paused ? <Play size={17} style={{ pointerEvents: "none" }} /> : <Pause size={17} style={{ pointerEvents: "none" }} />}
           </button>
           <button
             type="button"
